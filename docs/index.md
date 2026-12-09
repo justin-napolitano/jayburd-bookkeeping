@@ -1,5 +1,11 @@
 # Project context
 
+Current owner priority (2026-12-09): [60-day transaction ingestion into PostgreSQL](runbooks/ingestion-60d.md).
+[ADR0007](decisions/0007-ingestion-and-analytics-boundary.md) places reporting and
+analytical categorization in BigQuery outside Jayburd. Existing capabilities below
+are preserved historical implementation; they are not prerequisites for importing
+transactions. Issues516/517 own the current execution and analytics separation.
+
 Start with the [current capability map](current-capabilities.md): what is
 implemented, what has passed, and what still needs owner or hosted acceptance.
 GitHub owns task state; an open qualification issue is not an instruction to
