@@ -19,6 +19,8 @@ actual Production collection remains [516](https://github.com/justin-napolitano/
 | Implementation | Go CLI, authenticated API, gateway allowlist, generated types and immutable SQL approval receipts |
 | Verification | Core, SQL and application gates passed with synthetic data; hosted identity/provider/collection not exercised |
 | Handoff | Source review and compatible release remain necessary; no claim of active ingestion |
+| Deployment request | Owner requested deployment; initial hosted frontend failed dependency audit, while its build and browser stages passed |
+| Dependency repair | Next16.4.5, websocket-driver0.8.3 and ws8.23.2; locked install/audit report zero vulnerabilities; core/web/composed regression passed; no gate suppression |
 
 ## Current evidence
 
@@ -53,6 +55,16 @@ Local checks completed December 9, 2026:
 - Focused diff review covered original-owner scope, current revocation checks,
   replay equality, finite deadlines, fencing, identity binding and private state.
   Separate PR review remains pending.
+
+Deployment follow-up: initial hosted Seed48422473025 passed frontend build,
+browser and image checks but failed the final dependency audit. Minimal patch
+selection and advisory limits are in
+[IS03](../research/image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09).
+Fresh locked install and `npm audit --audit-level=high` report zero vulnerabilities.
+After the patches, `make check test build`, `make web-check web-test web-build
+web-browser` (778 unit /104 browser) and `make app-integration` passed again.
+No audit ignore, threshold reduction, source reset or production mutation was used.
+Exact new-head hosted checks remain required before merge/deployment.
 
 Go checks used official Go 1.27.4 with verified public dependency checksums; the
 repository's Go minimum and CI toolchain remain unchanged. Docker proofs used
