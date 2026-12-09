@@ -21,6 +21,7 @@ actual Production collection remains [516](https://github.com/justin-napolitano/
 | Handoff | Source review and compatible release remain necessary; no claim of active ingestion |
 | Deployment request | Owner requested deployment; initial hosted frontend failed dependency audit, while its build and browser stages passed |
 | Dependency repair | Next16.4.5, websocket-driver0.8.3 and ws8.23.2; locked install/audit report zero vulnerabilities; core/web/composed regression passed; no gate suppression |
+| Hosted gate repair | Format closed SQL map; pin accounting rollback to49→48→49 before migrating fully to50, preserving historical proof; automatic-accounting and migration suites passed |
 
 ## Current evidence
 
@@ -65,6 +66,11 @@ After the patches, `make check test build`, `make web-check web-test web-build
 web-browser` (778 unit /104 browser) and `make app-integration` passed again.
 No audit ignore, threshold reduction, source reset or production mutation was used.
 Exact new-head hosted checks remain required before merge/deployment.
+The initial run also exposed SQL-map gofmt drift and a historical accounting
+test assuming the latest migration was49. Formatting is corrected; the test now
+explicitly exercises49 down/up before applying all current migrations. The real
+restricted automatic-accounting and complete migration suites pass with this
+repair. Migration SQL/checksums are unchanged by these CI fixes.
 
 Go checks used official Go 1.27.4 with verified public dependency checksums; the
 repository's Go minimum and CI toolchain remain unchanged. Docker proofs used
