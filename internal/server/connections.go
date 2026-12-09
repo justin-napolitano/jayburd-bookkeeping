@@ -40,20 +40,21 @@ var connectionKey = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 func mountConnections(mux *http.ServeMux, auth ledger.Authenticator, ops ConnectionOperations) {
 	base := "/v1/entities/{entity}/books/{book}"
 	for pattern, operation := range map[string]string{
-		"GET " + base + "/connection-attempts":                         "attempts",
-		"GET " + base + "/connections/streams/{stream}/status":         "status",
-		"POST " + base + "/connections/streams/{stream}/operations":    "operate",
-		"POST " + base + "/connection-attempts":                        "begin",
-		"GET " + base + "/connection-attempts/{attempt}":               "attempt",
-		"POST " + base + "/connection-attempts/{attempt}/execute":      "execute",
-		"POST " + base + "/connection-attempts/{attempt}/complete":     "complete",
-		"POST " + base + "/connection-attempts/{attempt}/reconcile":    "reconcile",
-		"POST " + base + "/connection-attempts/{attempt}/abandon":      "abandon",
-		"POST " + base + "/connection-attempts/{attempt}/bindings":     "bind",
-		"POST " + base + "/connection-attempts/{attempt}/registration": "prepare_registration",
-		"GET " + base + "/connection-attempts/{attempt}/registration":  "registration_options",
-		"GET " + base + "/connections":                                 "list",
-		"POST " + base + "/connections/streams/{stream}/disconnect":    "disconnect",
+		"GET " + base + "/connection-attempts":                          "attempts",
+		"GET " + base + "/connections/streams/{stream}/status":          "status",
+		"POST " + base + "/connections/streams/{stream}/operations":     "operate",
+		"POST " + base + "/connections/streams/{stream}/renew-approval": "renew_approval",
+		"POST " + base + "/connection-attempts":                         "begin",
+		"GET " + base + "/connection-attempts/{attempt}":                "attempt",
+		"POST " + base + "/connection-attempts/{attempt}/execute":       "execute",
+		"POST " + base + "/connection-attempts/{attempt}/complete":      "complete",
+		"POST " + base + "/connection-attempts/{attempt}/reconcile":     "reconcile",
+		"POST " + base + "/connection-attempts/{attempt}/abandon":       "abandon",
+		"POST " + base + "/connection-attempts/{attempt}/bindings":      "bind",
+		"POST " + base + "/connection-attempts/{attempt}/registration":  "prepare_registration",
+		"GET " + base + "/connection-attempts/{attempt}/registration":   "registration_options",
+		"GET " + base + "/connections":                                  "list",
+		"POST " + base + "/connections/streams/{stream}/disconnect":     "disconnect",
 	} {
 		mux.HandleFunc(pattern, connectionEndpoint(auth, ops, operation))
 	}
@@ -90,7 +91,7 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 			return
 		}
 		key := ""
-		if operation == "begin" || operation == "bind" || operation == "disconnect" || operation == "operate" || operation == "prepare_registration" {
+		if operation == "begin" || operation == "bind" || operation == "disconnect" || operation == "operate" || operation == "renew_approval" || operation == "prepare_registration" {
 			keys := r.Header.Values("Idempotency-Key")
 			if len(keys) != 1 || !connectionKey.MatchString(keys[0]) {
 				fail(400, "invalid_request")
@@ -124,6 +125,21 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 		}
 		var result any
 		switch operation {
+		case "renew_approval":
+			var in connections.SourceApproval
+			var fields map[string]json.RawMessage
+			if !decodeConnectionJSON(raw, &in) || json.Unmarshal(raw, &fields) != nil || len(fields) != 5 || (string(fields["resume"]) != "true" && string(fields["resume"]) != "false") {
+				fail(400, "invalid_request")
+				return
+			}
+			renewal, ok := ops.(interface {
+				RenewApproval(context.Context, connections.Scope, string, string, connections.SourceApproval) (json.RawMessage, error)
+			})
+			if !ok {
+				fail(503, "temporarily_unavailable")
+				return
+			}
+			result, err = renewal.RenewApproval(r.Context(), scope, stream, key, in)
 		case "registration_options":
 			options, ok := ops.(interface {
 				RegistrationOptions(context.Context, connections.Scope, string) (json.RawMessage, error)

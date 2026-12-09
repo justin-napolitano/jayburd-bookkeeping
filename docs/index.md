@@ -1,5 +1,11 @@
 # Project context
 
+Owner CLI/API acquisition work: [CLI guide](cli.md),
+[finite source approval](contracts/cli-source-approval.md) and
+[implementation stages](runbooks/cli-source-approval.md), issue519 under516.
+PostgreSQL ingestion is the priority; analytical reporting/categorization follow
+outside Jayburd under517. Implementation/deployment/actual collection are distinct.
+
 Start with the [current capability map](current-capabilities.md): what is
 implemented, what has passed, and what still needs owner or hosted acceptance.
 GitHub owns task state; an open qualification issue is not an instruction to

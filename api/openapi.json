@@ -6409,6 +6409,91 @@
           }
         }
       }
+    },
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/renew-approval": {
+      "post": {
+        "operationId": "renewSourceApproval",
+        "summary": "Renew local source approval, optionally resume the existing stream",
+        "description": "Explicit finite original-owner approval for one existing stream. Preserves credentials/cursor/history. Requires migration50. Does not renew runtime deployment authorization or prove completed collection. See docs/contracts/cli-source-approval.md.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized safe result",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceApprovalResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Fixed safe failure; uncertain credentials/commits remain unresolved.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceApprovalRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -17794,6 +17879,215 @@
           "profile",
           "origin",
           "automatic_operation_id"
+        ]
+      },
+      "SourceApprovalRequest": {
+        "type": "object",
+        "description": "Explicit scoped control. A request signals new demand and may release a proven permanent acquisition failure for a fresh attempt; unknown outcomes remain quarantined. Exact-key replay preserves the original receipt.",
+        "additionalProperties": false,
+        "properties": {
+          "expected_item_generation": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "expected_binding_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "expected_stream_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+          },
+          "resume": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "expected_item_generation",
+          "expected_binding_revision",
+          "expected_stream_revision",
+          "expires_at",
+          "resume"
+        ]
+      },
+      "SourceApprovalResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "delivery_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "ready",
+              "running",
+              "retry_wait",
+              "succeeded",
+              "quarantined",
+              null
+            ],
+            "description": "Durable delivery disposition; HTTP acknowledgement is not publication."
+          },
+          "decoder_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "invalid_json",
+              "duplicate_key",
+              "limit_exceeded",
+              "invalid_number",
+              "invalid_expectation",
+              "invalid_field",
+              "unknown_field",
+              "unknown_enum",
+              "invalid_cursor_encoding",
+              "invalid_cursor_progress",
+              "account_mismatch",
+              "unsupported_account",
+              "invalid_identity",
+              "duplicate_identity",
+              "invalid_lineage",
+              "invalid_date",
+              "unsupported_currency",
+              "amount_out_of_range",
+              "amount_magnitude_exceeded",
+              "amount_scale_exceeded",
+              "currency_precision_exceeded",
+              null
+            ],
+            "description": "Fixed classification from the latest acquisition; never provider data."
+          },
+          "stream_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sync_item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item_generation": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "binding_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "stream_revision": {
+            "$ref": "#/components/schemas/Revision"
+          },
+          "requested_generation": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "completed_generation": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})$"
+          },
+          "queued": {
+            "type": "boolean"
+          },
+          "lease_active": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "disconnected"
+            ]
+          },
+          "item_state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "disconnected",
+              "credential_recovery_required",
+              "disconnect_pending",
+              "reauthorization_required"
+            ]
+          },
+          "last_completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_updated_at": {
+            "type": "null",
+            "description": "Unknown: webhook receipt time is not provider data-update time."
+          },
+          "readiness": {
+            "type": "string",
+            "enum": [
+              "TRANSACTIONS_UPDATE_STATUS_UNKNOWN",
+              "NOT_READY",
+              "INITIAL_UPDATE_COMPLETE",
+              "HISTORICAL_UPDATE_COMPLETE"
+            ]
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pagination_mutation",
+                  "provider_failure",
+                  "decoder_rejected",
+                  "cancelled",
+                  "item_changed",
+                  "lease_expired",
+                  "account_disconnected",
+                  "account_paused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approval_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "stream_id",
+          "source_account_id",
+          "sync_item_id",
+          "item_generation",
+          "binding_revision",
+          "stream_revision",
+          "requested_generation",
+          "completed_generation",
+          "queued",
+          "lease_active",
+          "state",
+          "item_state",
+          "last_completed_at",
+          "provider_updated_at",
+          "readiness",
+          "last_error",
+          "approval_id",
+          "approval_expires_at"
         ]
       }
     },
