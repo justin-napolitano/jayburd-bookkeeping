@@ -1,5 +1,9 @@
 # Research index
 
+[Operational/analytics boundary516/517](../decisions/0007-ingestion-and-analytics-boundary.md):
+Plaid initialization/history/sync and Google Cloud Datastream overview selected
+sections read2026-12-09; PostgreSQL60-day ingestion precedes external BigQuery work.
+
 [Rule workspace web release500](../runbooks/rule-workspace-web-release.md): selected Google Cloud image/no-traffic/promotion CLI and traffic lifecycle,2026-11-14; actual qualification remains separate.
 
 [Rule packs498](rule-pack-sources.md): YAML2 parser and owner-requested compact management, selected2026-11-12.
