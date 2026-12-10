@@ -129,3 +129,28 @@ Obtain pins from authenticated stream status. The response includes immutable
 approval identity/deadline and the original stream status. Identical replay
 returns the original receipt under current authority. See the
 [approval contract](contracts/cli-source-approval.md) and OpenAPI schema.
+
+## Check stored history
+
+After a completed sync, read only stored aggregate evidence:
+
+```sh
+./bin/jayburd --ipv4 sync coverage --days 60
+./bin/jayburd --ipv4 sync coverage --days 60 --verify-provider
+```
+
+The default is the60 complete UTC dates ending yesterday. `--through YYYY-MM-DD`
+selects an explicit inclusive end date; supported windows are1–90 days.
+The second command explicitly compares two bounded scans of the existing
+account's available provider history with PostgreSQL. `matched` means identical
+IDs, states, dates, currencies, amounts, directions and pending links in that
+window. It does not guarantee the bank supplied all institutional history.
+Limits, changing snapshots and unavailable comparison remain visible outcomes.
+No sync, relink, refresh, categories, journal or approval extension is performed.
+
+For a subsequent incremental receipt, run `sync request`, retain its request ID,
+then `sync status` until completed_generation reaches the accepted generation.
+Repeating that same request ID recovers/replays the original intent; it does not
+request another generation. Compare coverage again after completion. Source and
+runtime approvals must still be valid. See [coverage contract](contracts/sync-coverage.md)
+and [release evidence](runbooks/sync-coverage.md) for deployment status.

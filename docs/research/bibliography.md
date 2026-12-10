@@ -1,5 +1,7 @@
 # Research index
 
+[Coverage528](../contracts/sync-coverage.md): Plaid Get,Dec10.
+
 [Pending526](../runbooks/pending-history-recovery.md): Plaid transaction states,2026-12-10.
 
 [CLI dependency patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09):

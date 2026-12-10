@@ -34,6 +34,7 @@ const Help = `jayburd [--profile production|sandbox] [--ipv4] COMMAND
   connections [scope flags]  List a book's bank connections
   use --entity ID --book ID --stream ID  Save a verified default source
   sync status [scope flags]  Read current publication generations and last completion
+  sync coverage [--days 60] [--through YYYY-MM-DD] [--verify-provider] [scope flags]
   sync request|pause [--request-id ID] [scope flags]
   sync renew|resume --authorize-for 7d [--request-id ID] [scope flags]
   sync renew|resume --until RFC3339 [--request-id ID] [scope flags]
@@ -166,10 +167,22 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 	key := f.String("request-id", "", "")
 	authorizeFor := f.String("authorize-for", "", "")
 	until := f.String("until", "", "")
+	days := f.Int("days", 60, "")
+	through := f.String("through", "", "")
+	verifyProvider := f.Bool("verify-provider", false, "")
 	if f.Parse(args) != nil || len(f.Args()) != 0 {
 		return ErrRequest
 	}
 	s := selectedScope{*entity, *book, *stream}
+	coverageOptions := false
+	f.Visit(func(v *flag.Flag) {
+		if v.Name == "days" || v.Name == "through" || v.Name == "verify-provider" {
+			coverageOptions = true
+		}
+	})
+	if coverageOptions && (command != "sync" || action != "coverage") {
+		return ErrRequest
+	}
 	if !validIdentifier(s.Entity) || !validIdentifier(s.Book) || (command != "connections" && !validIdentifier(s.Stream)) {
 		return errors.New("select a source with jayburd use, or supply scope flags")
 	}
@@ -182,6 +195,25 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 			return e
 		}
 		return printJSON(b)
+	}
+	if command == "sync" && action == "coverage" {
+		if *key != "" || *authorizeFor != "" || *until != "" || *days < 1 || *days > 90 {
+			return ErrRequest
+		}
+		last := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -1)
+		if *through != "" {
+			var err error
+			last, err = time.Parse("2006-01-02", *through)
+			if err != nil || last.Format("2006-01-02") != *through || last.After(time.Now().UTC()) {
+				return ErrRequest
+			}
+		}
+		body, _ := json.Marshal(map[string]any{"start_date": last.AddDate(0, 0, -*days+1).Format("2006-01-02"), "end_date": last.Format("2006-01-02"), "verify_provider": *verifyProvider})
+		result, err := c.API(ctx, "POST", streamPath(s)+"/coverage", "", body)
+		if err != nil {
+			return err
+		}
+		return printJSON(result)
 	}
 	if command == "use" || action == "status" {
 		if *key != "" || *authorizeFor != "" || *until != "" {

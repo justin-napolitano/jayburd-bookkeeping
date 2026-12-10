@@ -84,3 +84,19 @@ func TestProfileRequestDenials(t *testing.T) {
 		t.Fatal("zero profile gained authority")
 	}
 }
+
+// TestCoverageReadCapability stays separate from the sync and lifecycle allowlists.
+func TestCoverageReadCapability(t *testing.T) {
+	for _, env := range []string{"sandbox", "production"} {
+		p, _ := New(env)
+		for _, path := range []string{"/transactions/get", "/transactions/get?x=1", "/transactions/get/", "/transactions/refresh", "/transactions/sync", "/accounts/get"} {
+			r, _ := http.NewRequest("POST", p.BaseURL()+path, nil)
+			if p.AllowsCoverage(r) != (path == "/transactions/get") {
+				t.Fatal("coverage allowlist", path)
+			}
+			if path == "/transactions/get" && (p.AllowsConnection(r) || p.AllowsSync(r)) {
+				t.Fatal("read widened existing capabilities")
+			}
+		}
+	}
+}

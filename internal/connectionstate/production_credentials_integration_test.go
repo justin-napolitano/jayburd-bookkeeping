@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
+	"encoding/json"
 	"fmt"
 	"testing"
 	"time"
@@ -172,6 +173,24 @@ func TestProductionCredentialRuntimeSQL(t *testing.T) {
 	})
 	if _, e := wrongResolver.ResolveScoped(context.Background(), as, x["set_id"].(string), x["fence"].(string), ar); e == nil || bank.calls != before || static != 1 {
 		t.Fatal("wrong worker key reached unwrap/static")
+	}
+	// Coverage reads current stream authority after an Item generation advance, never a stale enrollment attempt.
+	call(t, db, productionWorker, "SELECT integration.stage_sync_page($1,$2,$3,$4,$5,$6)::text", entity, book, stream["stream_id"], x["set_id"], x["fence"], productionPage())
+	call(t, db, productionWorker, "SELECT integration.complete_sync($1,$2,$3,$4,$5)::text", entity, book, stream["stream_id"], x["set_id"], x["fence"])
+	exec(t, admin, "UPDATE integration.sync_item SET generation=generation+1 WHERE entity_id=$1 AND book_id=$2", entity, book)
+	coverage := object(t, call(t, db, productionAPI, coverageSQL, actor, entity, book, stream["stream_id"], "2026-01-01", "2026-01-03"))
+	reader := scoped.(connections.CoverageCredentialReader)
+	pins := json.RawMessage(raw(coverage["pins"]))
+	if got, e := reader.ReadCoverage(context.Background(), as.StreamID, "2026-01-01", "2026-01-03", pins, ref); e != nil || got.Token != connections.NewSecret("synthetic-production-access") {
+		t.Fatal("current-stream coverage credential failed", e)
+	}
+	before = bank.calls
+	if _, e := badStore.ForScope(scope).(connections.CoverageCredentialReader).ReadCoverage(context.Background(), as.StreamID, "2026-01-01", "2026-01-03", pins, ref); e == nil || bank.calls != before {
+		t.Fatal("wrong coverage key reached unwrap")
+	}
+	exec(t, admin, "UPDATE integration.sync_item SET generation=generation+1 WHERE entity_id=$1 AND book_id=$2", entity, book)
+	if _, e := reader.ReadCoverage(context.Background(), as.StreamID, "2026-01-01", "2026-01-03", pins, ref); e == nil || bank.calls != before {
+		t.Fatal("stale coverage pins reached unwrap")
 	}
 	call(t, db, "synthetic_operator", "SELECT integration.configure_provider_scope($1,$2,$3,'disable-runtime',$4)::text", actor, entity, book, raw(productionScope(false)))
 	before = bank.calls

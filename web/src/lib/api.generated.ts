@@ -1716,6 +1716,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read scoped stored transaction evidence and optionally compare current available provider history
+         * @description Read-only bounded inclusive date window (1–90 days). Explicit verify_provider performs two complete scans of the existing account, capped at 1000 transactions and 12 seconds. No refresh, cursor mutation, relink or history guarantee. Requires migration52. Counts do not prove institutional history completeness. Idempotency-Key is forbidden. See docs/contracts/sync-coverage.md.
+         */
+        post: operations["getSyncCoverage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4378,6 +4398,71 @@ export interface components {
             approval_id: string;
             /** Format: date-time */
             approval_expires_at: string;
+        };
+        SyncCoverageRequest: {
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            verify_provider: boolean;
+        };
+        SyncCoverageResult: {
+            /** @constant */
+            profile: "sync-coverage-v1";
+            window: {
+                /** Format: date */
+                start_date: string;
+                /** Format: date */
+                end_date: string;
+                days: number;
+                /** @constant */
+                time_zone: "UTC";
+            };
+            stored: {
+                transaction_count: string;
+                booked_count: string;
+                pending_count: string;
+                removed_count: string;
+                first_date: string | null;
+                last_date: string | null;
+                duplicate_identity_count: string;
+            };
+            sync: {
+                state: string;
+                requested_generation: string;
+                completed_generation: string;
+                queued: boolean;
+                last_completed_at: string | null;
+                readiness: string;
+                source_revision: string;
+                delivery_terminal_code: string | null;
+                last_batches: {
+                    generation: string;
+                    /** Format: date-time */
+                    started_at: string;
+                    changed_count: string | null;
+                    source_revision: string | null;
+                    page_count: number;
+                }[];
+            };
+            provider_comparison: {
+                /** @enum {string} */
+                state: "not_requested" | "not_ready" | "runtime_unavailable" | "provider_unavailable" | "limit_exceeded" | "provider_changed" | "matched" | "different";
+                pagination_complete: boolean;
+                stable_repeat: boolean;
+                /** @constant */
+                comparison_profile?: "id-state-date-currency-amount-lineage-v1";
+                provider_count?: string;
+                missing_count?: string;
+                extra_count?: string;
+                field_mismatch_count?: string;
+            };
+            /** @constant */
+            evidence_scope: "currently_available_provider_transactions";
+            /** @constant */
+            bank_history_guaranteed: false;
+            /** Format: date-time */
+            checked_at: string;
         };
     };
     responses: {
@@ -7714,6 +7799,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceApprovalResult"];
+                };
+            };
+            /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSyncCoverage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+                book_id: string;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncCoverageRequest"];
+            };
+        };
+        responses: {
+            /** @description Authorized safe result */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncCoverageResult"];
                 };
             };
             /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */

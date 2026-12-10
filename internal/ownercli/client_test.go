@@ -393,3 +393,46 @@ func TestScopeAndLocalStateBounds(t *testing.T) {
 		t.Fatal("loose secret permissions accepted")
 	}
 }
+
+// TestCoverageCLIExplicitRead proves canonical dates, scoped POST bytes, and no mutation identity or provider work by default.
+func TestCoverageCLIExplicitRead(t *testing.T) {
+	for _, verify := range []bool{false, true} {
+		t.Run(fmt.Sprint(verify), func(t *testing.T) {
+			calls := 0
+			c, _ := fixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if authHandler(w, r) {
+					return
+				}
+				calls++
+				if r.URL.Path != streamPath(selectedScope{entity, book, stream})+"/coverage" || r.Method != "POST" || r.Header.Get("Idempotency-Key") != "" {
+					t.Fatal("wrong coverage request")
+				}
+				var v map[string]any
+				if json.NewDecoder(r.Body).Decode(&v) != nil || len(v) != 3 || v["start_date"] != "2026-01-01" || v["end_date"] != "2026-03-01" || v["verify_provider"] != verify {
+					t.Fatal("wrong window", v)
+				}
+				reply(w, map[string]any{"profile": "sync-coverage-v1"})
+			})
+			if e := c.Login(context.Background(), "owner@example.invalid", syntheticPrompt); e != nil {
+				t.Fatal(e)
+			}
+			args := []string{"sync", "coverage", "--entity", entity, "--book", book, "--stream", stream, "--days", "60", "--through", "2026-03-01"}
+			if verify {
+				args = append(args, "--verify-provider")
+			}
+			var out, diag bytes.Buffer
+			if e := runWithClient(context.Background(), c, args, &out, &diag, nil); e != nil || calls != 1 || !strings.Contains(out.String(), "sync-coverage-v1") {
+				t.Fatal("coverage", e, out.String())
+			}
+			for _, bad := range [][]string{{"sync", "status", "--verify-provider=false"}, {"sync", "coverage", "--days", "91"}, {"sync", "coverage", "--through", "2099-01-01"}, {"sync", "coverage", "--request-id", "mutation"}} {
+				bad = append(bad, "--entity", entity, "--book", book, "--stream", stream)
+				if e := runWithClient(context.Background(), c, bad, &out, &diag, nil); e == nil {
+					t.Fatal("invalid read accepted")
+				}
+			}
+			if calls != 1 {
+				t.Fatal("invalid flags sent API requests")
+			}
+		})
+	}
+}

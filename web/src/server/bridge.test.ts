@@ -363,3 +363,13 @@ describe('connection bridge routes', () => {
   }
  });
 });
+
+describe('explicit collection coverage read',()=>{
+ it.each(['read','get','query','key','encoding','oversize'])('bounds coverage %s before forwarding',async(mode)=>{
+ const path='/v1/entities/00000000-0000-4000-8000-000000000001/books/00000000-0000-4000-8000-000000000002/connections/streams/00000000-0000-4000-8000-000000000003/coverage';
+ const headers:Record<string,string>={'Content-Type':'application/json'};if(mode==='key')headers['Idempotency-Key']='x';if(mode==='encoding')headers['Content-Encoding']='gzip';
+ const fetcher=mode==='read'?transport(Response.json({profile:'sync-coverage-v1'})):vi.fn<typeof fetch>();const body=mode==='get'?undefined:mode==='oversize'?'x'.repeat(513):'{"start_date":"2026-01-01","end_date":"2026-01-03","verify_provider":false}';
+ const result=await createBridge(fetcher,()=>env)(request(path+(mode==='query'?'?x=1':''),headers,body));expect(result.status).toBe(mode==='read'?200:mode==='query'||mode==='get'?404:mode==='oversize'?413:400);
+ if(mode==='read'){expect(new Headers(fetcher.mock.calls[1][1]?.headers).has('Idempotency-Key')).toBe(false);expect(fetcher.mock.calls[1][0]).toBe(env.BOOKKEEPING_API_ORIGIN+path)}else expect(fetcher).not.toHaveBeenCalled();expect(result.headers.get('Cache-Control')).toBe('no-store');
+ });
+});

@@ -245,3 +245,55 @@ func TestAbandonAcknowledgement(t *testing.T) {
 		}
 	}
 }
+
+// Coverage records the explicit aggregate read without permitting upstream diagnostic leakage.
+func (s *connectionStub) Coverage(_ context.Context, scope connections.Scope, _ string, _ connections.CoverageRequest) (json.RawMessage, error) {
+	return s.record(scope, "coverage")
+}
+
+// TestCoverageHTTPClosed proves authenticated-only bounded POST reads with no mutation identity.
+func TestCoverageHTTPClosed(t *testing.T) {
+	path := connectionBase + "/connections/streams/" + connectionAttempt + "/coverage"
+	for _, which := range []string{"ok", "key", "auth", "unknown", "null", "large", "query", "encoding"} {
+		t.Run(which, func(t *testing.T) {
+			stub := &connectionStub{}
+			s := connectionTestServer(t, stub)
+			body := `{"start_date":"2026-01-01","end_date":"2026-01-03","verify_provider":false}`
+			if which == "unknown" {
+				body = `{"start_date":"2026-01-01","end_date":"2026-01-03","verify_provider":false,"extra":1}`
+			}
+			if which == "null" {
+				body = `{"start_date":"2026-01-01","end_date":"2026-01-03","verify_provider":null}`
+			}
+			if which == "large" {
+				body = strings.Repeat(" ", 513)
+			}
+			p := path
+			if which == "query" {
+				p += "?x=1"
+			}
+			w := connectionRequest(s, "POST", p, body, func(r *http.Request) {
+				r.Header.Del("Idempotency-Key")
+				if which == "key" {
+					r.Header.Set("Idempotency-Key", "x")
+				}
+				if which == "auth" {
+					r.Header.Del("Authorization")
+				}
+				if which == "encoding" {
+					r.Header.Set("Content-Encoding", "gzip")
+				}
+			})
+			if which == "ok" {
+				if w.Code != 200 || stub.calls != 1 || stub.operation != "coverage" || stub.scope.Actor != connectionActor {
+					t.Fatal("read route", w.Code, w.Body.String())
+				}
+			} else if w.Code < 400 || stub.calls != 0 {
+				t.Fatal("invalid input reached service", w.Code)
+			}
+			if w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("cacheable private evidence")
+			}
+		})
+	}
+}

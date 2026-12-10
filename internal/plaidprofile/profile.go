@@ -68,3 +68,8 @@ func (p Profile) AllowsConnection(r *http.Request) bool {
 func (p Profile) AllowsSync(r *http.Request) bool {
 	return p.request(r) && r.URL.Path == "/transactions/sync"
 }
+
+// AllowsCoverage is an explicitly selected read capability, separate from sync and Item lifecycle.
+func (p Profile) AllowsCoverage(r *http.Request) bool {
+	return p.request(r) && r.URL.Path == "/transactions/get"
+}
