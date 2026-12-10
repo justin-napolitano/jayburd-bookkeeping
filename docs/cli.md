@@ -31,6 +31,11 @@ sources and saved requests. No arbitrary endpoint or token override is accepted.
 `--state-dir` selects a private owner-only directory for explicit local setups;
 it must not be a shared directory or symlink.
 
+If login fails before the password prompt because the local IPv6 route is broken,
+put `--ipv4` before the command: `./bin/jayburd --ipv4 auth login --email EMAIL`.
+Use it on subsequent commands on the same network. HTTPS verification, fixed
+destinations, redirects, timeouts and normal identity checks remain enforced.
+
 ## Daily commands
 
 ```sh
