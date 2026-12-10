@@ -1696,6 +1696,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/renew-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew local source approval, optionally resume the existing stream
+         * @description Explicit finite original-owner approval for one existing stream. Preserves credentials/cursor/history. Requires migration50. Does not renew runtime deployment authorization or prove completed collection. See docs/contracts/cli-source-approval.md.
+         */
+        post: operations["renewSourceApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4310,6 +4330,54 @@ export interface components {
             origin: "automatic";
             /** Format: uuid */
             automatic_operation_id: string;
+        };
+        /** @description Explicit scoped control. A request signals new demand and may release a proven permanent acquisition failure for a fresh attempt; unknown outcomes remain quarantined. Exact-key replay preserves the original receipt. */
+        SourceApprovalRequest: {
+            expected_item_generation: components["schemas"]["Revision"];
+            expected_binding_revision: components["schemas"]["Revision"];
+            expected_stream_revision: components["schemas"]["Revision"];
+            /** Format: date-time */
+            expires_at: string;
+            resume: boolean;
+        };
+        SourceApprovalResult: {
+            /**
+             * @description Durable delivery disposition; HTTP acknowledgement is not publication.
+             * @enum {string|null}
+             */
+            delivery_state?: "ready" | "running" | "retry_wait" | "succeeded" | "quarantined" | null;
+            /**
+             * @description Fixed classification from the latest acquisition; never provider data.
+             * @enum {string|null}
+             */
+            decoder_error?: "invalid_json" | "duplicate_key" | "limit_exceeded" | "invalid_number" | "invalid_expectation" | "invalid_field" | "unknown_field" | "unknown_enum" | "invalid_cursor_encoding" | "invalid_cursor_progress" | "account_mismatch" | "unsupported_account" | "invalid_identity" | "duplicate_identity" | "invalid_lineage" | "invalid_date" | "unsupported_currency" | "amount_out_of_range" | "amount_magnitude_exceeded" | "amount_scale_exceeded" | "currency_precision_exceeded" | null;
+            /** Format: uuid */
+            stream_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            /** Format: uuid */
+            sync_item_id: string;
+            item_generation: components["schemas"]["Revision"];
+            binding_revision: components["schemas"]["Revision"];
+            stream_revision: components["schemas"]["Revision"];
+            requested_generation: string;
+            completed_generation: string;
+            queued: boolean;
+            lease_active: boolean;
+            /** @enum {string} */
+            state: "active" | "paused" | "disconnected";
+            /** @enum {string} */
+            item_state: "active" | "paused" | "disconnected" | "credential_recovery_required" | "disconnect_pending" | "reauthorization_required";
+            last_completed_at: string | null;
+            /** @description Unknown: webhook receipt time is not provider data-update time. */
+            provider_updated_at: null;
+            /** @enum {string} */
+            readiness: "TRANSACTIONS_UPDATE_STATUS_UNKNOWN" | "NOT_READY" | "INITIAL_UPDATE_COMPLETE" | "HISTORICAL_UPDATE_COMPLETE";
+            last_error: ("pagination_mutation" | "provider_failure" | "decoder_rejected" | "cancelled" | "item_changed" | "lease_expired" | "account_disconnected" | "account_paused") | null;
+            /** Format: uuid */
+            approval_id: string;
+            /** Format: date-time */
+            approval_expires_at: string;
         };
     };
     responses: {
@@ -7609,6 +7677,46 @@ export interface operations {
                 };
             };
             /** @description Fixed RFC9457 failure without private diagnostics */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renewSourceApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                entity_id: string;
+                book_id: string;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Authorized safe result */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceApprovalResult"];
+                };
+            };
+            /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */
             default: {
                 headers: {
                     [name: string]: unknown;

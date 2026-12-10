@@ -26,7 +26,12 @@ test:
 	go test -race ./...
 	bash scripts/test-migration-files.sh
 
+.PHONY: cli
+cli:
+	go build -trimpath -o bin/jayburd ./cmd/jayburd
+
 build:
+	go build -trimpath -o bin/jayburd ./cmd/jayburd
 	go build -trimpath -o bin/project ./cmd/project
 	go build -trimpath -o bin/corpus ./cmd/corpus
 	go build -trimpath -o bin/api ./cmd/api

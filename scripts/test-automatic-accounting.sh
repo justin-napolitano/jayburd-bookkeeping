@@ -35,15 +35,19 @@ done
 [[ "$ready" == 1 ]] || exit 1
 docker exec "$proof_id" psql -X -v ON_ERROR_STOP=1 -U postgres -c 'CREATE DATABASE source_template' >/dev/null
 docker run --rm --network "$proof_id" --mount "type=volume,source=$proof_id,target=/proof,readonly" \
- "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' up
+ "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' goto 49
+# Pin the accounting migration so later additions cannot change this rollback proof.
 # Empty schema reversal runs the real pinned migration engine, then restores49
 # before any fixture data exists. Retained-history refusal has a separate SQL test.
 docker run --rm --network "$proof_id" --mount "type=volume,source=$proof_id,target=/proof,readonly" \
  "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' down 1
 [[ "$(docker exec "$proof_id" psql -X -At -U postgres -d source_template -c 'SELECT version::text FROM schema_migrations WHERE NOT dirty')" == 48 ]]
 docker run --rm --network "$proof_id" --mount "type=volume,source=$proof_id,target=/proof,readonly" \
- "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' up
+ "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' up 1
 [[ "$(docker exec "$proof_id" psql -X -At -U postgres -d source_template -c 'SELECT version::text FROM schema_migrations WHERE NOT dirty')" == 49 ]]
+# Exercise accounting against the complete current schema after the historical proof.
+docker run --rm --network "$proof_id" --mount "type=volume,source=$proof_id,target=/proof,readonly" \
+ "$MIGRATE_IMAGE" -path /proof/migrations -database 'postgres://postgres@database:5432/source_template?sslmode=disable' up
 # Actual login sessions bind service authority; no SET ROLE impersonation.
 docker exec "$proof_id" psql -X -v ON_ERROR_STOP=1 -U postgres -c 'CREATE ROLE synthetic_operator LOGIN NOINHERIT IN ROLE bookkeeping_owner; CREATE ROLE synthetic_runtime LOGIN IN ROLE bookkeeping_api; CREATE ROLE synthetic_observer LOGIN IN ROLE bookkeeping_observer; CREATE ROLE synthetic_publisher LOGIN IN ROLE bookkeeping_publisher; CREATE ROLE synthetic_sync LOGIN IN ROLE bookkeeping_sync' >/dev/null
 mkdir -p .local

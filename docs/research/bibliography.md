@@ -1,5 +1,12 @@
 # Research index
 
+[CLI dependency patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09):
+Next/WebSocket advisory tables reviewed December9; severity gates unchanged.
+
+[Owner CLI519](../contracts/cli-source-approval.md): Google Identity Platform TOTP
+finalization, Firebase password/refresh REST and Go x/term ReadPassword selected
+sections reviewed2026-12-09. Existing API authentication remains authoritative.
+
 [Rule workspace web release500](../runbooks/rule-workspace-web-release.md): selected Google Cloud image/no-traffic/promotion CLI and traffic lifecycle,2026-11-14; actual qualification remains separate.
 
 [Rule packs498](rule-pack-sources.md): YAML2 parser and owner-requested compact management, selected2026-11-12.

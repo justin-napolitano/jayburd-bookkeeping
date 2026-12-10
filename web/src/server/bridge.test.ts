@@ -311,6 +311,7 @@ describe('connection bridge routes', () => {
   ['GET','/connection-attempts?limit=100&before='+id,false],
   ['GET',`/connections/streams/${id}/status`,false],
   ['POST',`/connections/streams/${id}/operations`,true],
+  ['POST',`/connections/streams/${id}/renew-approval`,true],
   ['POST',`/connections/streams/${id}/disconnect`,true],
  ] as const;
  it.each(routes)('allows only reviewed %s %s with required operation identity', async(method,suffix,key)=>{

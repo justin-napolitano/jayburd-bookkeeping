@@ -1,5 +1,41 @@
 # Image dependency patch sources — 2026-11-07
 
+## IS03 — CLI deployment dependency gate, 2026-12-09
+
+PR520 at `042ed84` passed hosted frontend build/browser checks but Seed run
+48422473025 failed its unchanged npm high-severity audit. The matching tracked
+`web/package-lock.json` SHA256 was
+`2c72240247f65ae1cffc15d689d0b72179b94c0b057e635bde8506d411e63b17`.
+It locked direct runtime Next16.4.2, runtime Firebase → faye-websocket →
+websocket-driver0.7.5, and development jsdom → ws8.22.0. These are installed
+dependency findings; application exploitability was not established.
+
+Selected advisory affected/patched tables and descriptions reviewed December9:
+
+- [GHSA-pc58-hwjq-p385](https://github.com/advisories/GHSA-pc58-hwjq-p385):
+  Next versions through16.4.4 affected;16.4.5 patched. The scanner also listed
+  mfr8-8qww-v76h, vc7v-qv4w-wrv8, 7qx7-33qx-rqx2, f3mh-rxg3-f5g2,
+  rhh4-g77r-r9qj and vvgp-ww4w-46vf; their full descriptions were not reviewed.
+- [GHSA-mxfr-rg9v-vp3c](https://github.com/advisories/GHSA-mxfr-rg9v-vp3c):
+  websocket-driver before0.8.3 affected;0.8.3 patched. Its parent allows this
+  version without a manifest override. Other grouped driver advisories remain
+  scanner evidence rather than a separate exploit review.
+- [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr):
+  ws8 before8.23.0 affected; select8.23.2 within jsdom's existing range.
+
+Decision: patch direct Next to16.4.5 and refresh the two affected transitive
+packages within parent ranges. Next native/env packages follow its exact patch;
+driver's websocket-extensions dependency follows its new compatible manifest.
+Reject the broader Next16.5 minor suggestion and any audit suppression.
+The owner's deployment request covers required release-blocker repairs; it does
+not accept residual vulnerabilities or waive the gate. No financial/API/ISO
+contract changes. Acceptance is fresh locked installation/audit, existing web
+type/unit/build/browser and composed regression plus exact-head hosted gates.
+Only scanned candidate publication and actual rollout can establish deployed
+package versions; a clean checkout audit is not deployed remediation.
+
+## Historical November 7 scope
+
 Scope: issue 454, rejected owner/main build 42341240949, blocking Sandbox 436.
 No financial message, accounting semantics or ISO usage profile changes.
 
