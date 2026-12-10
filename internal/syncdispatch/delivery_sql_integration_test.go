@@ -375,6 +375,10 @@ func TestDeliveryUnknownFailureQuarantines(t *testing.T) {
 	if v["status"] != "quarantined" {
 		t.Fatal(v)
 	}
+	h := object(t, call(t, db, "synthetic_publisher", "SELECT integration.observation_health($1,$2)::text", bid, r["stream_id"]))
+	if h["status"] != "quarantined" || h["quarantined_count"] != float64(1) || len(h) != 5 {
+		t.Fatal("observation did not expose closed quarantine metadata")
+	}
 	if value(t, c, "SELECT terminal_code FROM integration.sync_delivery_operation WHERE operation_id=$1", op) != "outcome_unknown" {
 		t.Fatal("lost provider delay was guessed")
 	}
@@ -511,6 +515,10 @@ func TestDeliveryManualRecovery(t *testing.T) {
 			}
 			if value(t, c, "SELECT count(*)::text FROM integration.sync_delivery_recovery WHERE operation_id=$1", op) != "1" {
 				t.Fatal("missing recovery")
+			}
+			h := object(t, call(t, db, "synthetic_publisher", "SELECT integration.observation_health($1,$2)::text", bid, r["stream_id"]))
+			if h["status"] == "quarantined" || h["quarantined_count"] != float64(0) {
+				t.Fatal("recovered terminal history reported as a current quarantine")
 			}
 			if value(t, c, "SELECT state||':'||terminal_code FROM integration.sync_delivery_operation WHERE operation_id=$1", op) != "quarantined:permanent_failure" {
 				t.Fatal("terminal history rewritten")

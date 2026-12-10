@@ -27,8 +27,10 @@ Production pilot. Only its current consent principal with current connect/source
 authority may renew it. Disabled/revoked/disconnected/recovery-required resources,
 changed pins and multi-stream Items fail closed. Expired local approval is allowed;
 bank-required reauthorization is not overridden. A new deadline must be later than
-both now and the prior deadline, at most7 days from execution. It is not60 days:
-60 days is the transaction-history target, not permission or retention duration.
+both now and the prior deadline, at most60 days from execution in Production
+and7 days in Sandbox. Permission duration is separate from transaction-history
+coverage and retention. The explicit finite observation contract is
+[observation-run.md](observation-run.md).
 
 One serializable transaction locks current principals/book/source/Item/stream in
 the established order, appends immutable approval evidence and an idempotency

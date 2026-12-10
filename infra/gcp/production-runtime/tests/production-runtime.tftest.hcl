@@ -148,7 +148,7 @@ run "reject_long_pilot" {
       client_secret_version = "9"
       readback_expires_at   = "2030-01-01T00:00:00Z"
     }
-    pilot = { approval_expires_at = timeadd(timestamp(), "192h"), webhook_url = "https://jayburd-prod-webhook-9088794002.us-central1.run.app/webhooks/plaid" }
+    pilot = { approval_expires_at = timeadd(timestamp(), "1464h"), webhook_url = "https://jayburd-prod-webhook-9088794002.us-central1.run.app/webhooks/plaid" }
   }
   expect_failures = [var.pilot]
 }

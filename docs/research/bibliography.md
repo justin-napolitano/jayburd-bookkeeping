@@ -1,8 +1,8 @@
 # Research index
 
-[Coverage528](../contracts/sync-coverage.md): Plaid Get,Dec10.
+[528](../contracts/sync-coverage.md);[532](../contracts/observation-run.md).
 
-[Pending526](../runbooks/pending-history-recovery.md): Plaid transaction states,2026-12-10.
+[526](../runbooks/pending-history-recovery.md): Plaid states,Dec10.
 
 [CLI dependency patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09):
 Next/WebSocket advisory tables reviewed December9; severity gates unchanged.

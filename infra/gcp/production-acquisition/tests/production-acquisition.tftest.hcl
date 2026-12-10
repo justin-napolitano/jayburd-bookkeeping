@@ -98,7 +98,7 @@ run "reject_expired_authority" {
 }
 run "reject_beyond_seven_days" {
   command = plan
-  variables { runtime = merge(var.runtime, { approval_expires_at = timeadd(timestamp(), "192h") }) }
+  variables { runtime = merge(var.runtime, { approval_expires_at = timeadd(timestamp(), "1464h") }) }
   expect_failures = [var.runtime]
 }
 run "reject_wrong_project" {

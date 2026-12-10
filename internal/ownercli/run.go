@@ -59,6 +59,9 @@ func duration(s string) (time.Duration, error) {
 	if s == "7d" {
 		return 7 * 24 * time.Hour, nil
 	}
+	if s == "60d" {
+		return 60 * 24 * time.Hour, nil
+	}
 	return time.ParseDuration(s)
 }
 
@@ -283,8 +286,8 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 			expiry := *until
 			if *authorizeFor != "" {
 				d, e := duration(*authorizeFor)
-				if e != nil || d <= 0 || d > 7*24*time.Hour {
-					return errors.New("authorization must be positive and at most 7 days")
+				if e != nil || d <= 0 || d > 60*24*time.Hour || c.profile == "sandbox" && d > 7*24*time.Hour {
+					return errors.New("authorization must be positive and at most 60 days in Production (7 in Sandbox)")
 				}
 				expiry = time.Now().UTC().Add(d).Truncate(time.Second).Format(time.RFC3339)
 			}

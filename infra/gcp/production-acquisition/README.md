@@ -8,7 +8,7 @@ Use existing Production worker-runtime state bucket with a distinct production-
 acquisition prefix. Never load/copy private state/plans/credential files into source.
 
 Pin exact matching Production worker digest, configured single book binding,
-numeric static versions and owner-reviewed UTC expiry <=7days. Do not generate a
+numeric static versions and owner-reviewed UTC expiry <=60days. Do not generate a
 new expiry at apply time. Receiver is private unless public_webhook_approved=true;
 this opens only the signed receiver, not workers. Existing SQL/current scope and
 all applicable signature/credential/Sandbox/recovery gates remain mandatory.

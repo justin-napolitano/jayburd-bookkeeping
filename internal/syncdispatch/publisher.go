@@ -9,10 +9,13 @@ import (
 
 // Publisher relays one SQL-enrolled book binding through a dedicated publisher login.
 type Publisher struct {
-	sql       adapter
-	binding   string
-	shared    bool
-	transport observer.Transport
+	sql               adapter
+	binding           string
+	shared            bool
+	transport         observer.Transport
+	observationStream string
+	observationUntil  time.Time
+	reportHealth      func(observationHealth)
 }
 
 // NewSharedPublisher selects only login-enrolled bindings through SQL on each tick.
@@ -46,10 +49,28 @@ type dispatch struct {
 
 // Tick performs bounded sequential recovery and relay, with no transport inside a transaction.
 func (p *Publisher) Tick(parent context.Context) (observer.TickResult, error) {
+	if p.observationStream != "" && !p.observationUntil.After(time.Now()) {
+		p.reportHealth(observationHealth{Status: "ended"})
+		return observer.TickResult{}, nil
+	}
 	ctx, cancel := context.WithTimeout(parent, 60*time.Second)
 	defer cancel()
 	if !p.shared {
-		return p.tickBinding(ctx, p.binding, 25)
+		if p.observationStream != "" {
+			if e := p.observationCatchup(ctx); e != nil {
+				return observer.TickResult{}, e
+			}
+		}
+		out, e := p.tickBinding(ctx, p.binding, 25)
+		if e != nil {
+			return out, e
+		}
+		if p.observationStream != "" {
+			if e := p.observationHealth(ctx); e != nil {
+				return out, e
+			}
+		}
+		return out, nil
 	}
 	var out observer.TickResult
 	var selection struct {
