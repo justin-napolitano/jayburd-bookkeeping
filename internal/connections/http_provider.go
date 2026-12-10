@@ -49,6 +49,8 @@ type HTTPProvider struct {
 	link     *link.Client
 	item     *item.Client
 	accounts *accounts.Client
+	coverage *http.Client
+	profile  plaidprofile.Profile
 }
 
 // String prevents formatting an adapter from traversing its credential configuration.
@@ -86,7 +88,7 @@ func NewHTTPProviderForProfile(config HTTPConfig, profile plaidprofile.Profile, 
 		option.WithClientID(&clientID), option.WithSecret(config.ClientSecret.value), option.WithVersion(&version), option.WithoutRetries(),
 		option.WithHTTPClient(&http.Client{Transport: boundedPlaidTransport{base: transport, profile: profile}, Timeout: 3 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}))
-	return &HTTPProvider{config: config, link: link.NewClient(options), item: item.NewClient(options), accounts: accounts.NewClient(options)}, nil
+	return &HTTPProvider{config: config, link: link.NewClient(options), item: item.NewClient(options), accounts: accounts.NewClient(options), profile: profile, coverage: &http.Client{Transport: transport, Timeout: 3 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 // SupportsMode requires explicit fixed receiver opt-in for owned Hosted repair; default configuration stays disabled.

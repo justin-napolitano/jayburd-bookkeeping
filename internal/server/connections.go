@@ -44,6 +44,7 @@ func mountConnections(mux *http.ServeMux, auth ledger.Authenticator, ops Connect
 		"GET " + base + "/connections/streams/{stream}/status":          "status",
 		"POST " + base + "/connections/streams/{stream}/operations":     "operate",
 		"POST " + base + "/connections/streams/{stream}/renew-approval": "renew_approval",
+		"POST " + base + "/connections/streams/{stream}/coverage":       "coverage",
 		"POST " + base + "/connection-attempts":                         "begin",
 		"GET " + base + "/connection-attempts/{attempt}":                "attempt",
 		"POST " + base + "/connection-attempts/{attempt}/execute":       "execute",
@@ -107,6 +108,9 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 				return
 			}
 			maximum := 32 << 10
+			if operation == "coverage" {
+				maximum = 512
+			}
 			if operation == "prepare_registration" {
 				maximum = 16 << 10
 			}
@@ -125,6 +129,21 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 		}
 		var result any
 		switch operation {
+		case "coverage":
+			var in connections.CoverageRequest
+			var fields map[string]json.RawMessage
+			if len(r.Header.Values("Idempotency-Key")) != 0 || !decodeConnectionJSON(raw, &in) || json.Unmarshal(raw, &fields) != nil || len(fields) != 3 || (string(fields["verify_provider"]) != "true" && string(fields["verify_provider"]) != "false") {
+				fail(400, "invalid_request")
+				return
+			}
+			coverage, ok := ops.(interface {
+				Coverage(context.Context, connections.Scope, string, connections.CoverageRequest) (json.RawMessage, error)
+			})
+			if !ok {
+				fail(503, "temporarily_unavailable")
+				return
+			}
+			result, err = coverage.Coverage(r.Context(), scope, stream, in)
 		case "renew_approval":
 			var in connections.SourceApproval
 			var fields map[string]json.RawMessage

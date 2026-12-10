@@ -3661,7 +3661,7 @@
       "post": {
         "operationId": "prepareAccountRegistration",
         "summary": "Prepare selected accounts for recoverable registration",
-        "description": "Verified scoped selection only; strict16KiB JSON,1\u201325 unique account IDs. SQL persists exact mappings without binding.201 returns a saved register_accounts command. Execute/cancel/acknowledge through the existing command routes. No provider calls, new Item, automatic execution or browser persistence. Requires installed migration36 and finite runtime profile; see docs/contracts/registration-http.md.",
+        "description": "Verified scoped selection only; strict16KiB JSON,1–25 unique account IDs. SQL persists exact mappings without binding.201 returns a saved register_accounts command. Execute/cancel/acknowledge through the existing command routes. No provider calls, new Item, automatic execution or browser persistence. Requires installed migration36 and finite runtime profile; see docs/contracts/registration-http.md.",
         "parameters": [
           {
             "name": "entity_id",
@@ -6489,6 +6489,82 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SourceApprovalRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/coverage": {
+      "post": {
+        "operationId": "getSyncCoverage",
+        "summary": "Read scoped stored transaction evidence and optionally compare current available provider history",
+        "description": "Read-only bounded inclusive date window (1–90 days). Explicit verify_provider performs two complete scans of the existing account, capped at 1000 transactions and 12 seconds. No refresh, cursor mutation, relink or history guarantee. Requires migration52. Counts do not prove institutional history completeness. Idempotency-Key is forbidden. See docs/contracts/sync-coverage.md.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized safe result",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncCoverageResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Fixed safe failure; uncertain credentials/commits remain unresolved.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncCoverageRequest"
               }
             }
           }
@@ -12844,7 +12920,7 @@
           "selection",
           "action"
         ],
-        "description": "Labels require1\u2013100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
+        "description": "Labels require1–100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
       },
       "PrivateLabelPreview": {
         "type": "object",
@@ -14013,7 +14089,7 @@
           "selection",
           "action"
         ],
-        "description": "Labels require1\u2013100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
+        "description": "Labels require1–100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
       },
       "PrivateLabelPreviewV2": {
         "type": "object",
@@ -16264,7 +16340,7 @@
           "selection",
           "action"
         ],
-        "description": "Rule catalog edits require empty selection; rule apply requires1\u2013100 exact current observations. SQL pins and explicit persisted preview/prepare/execute/ack are mandatory; no caller-supplied match results."
+        "description": "Rule catalog edits require empty selection; rule apply requires1–100 exact current observations. SQL pins and explicit persisted preview/prepare/execute/ack are mandatory; no caller-supplied match results."
       },
       "PrivateLabelPreviewV3": {
         "type": "object",
@@ -18088,6 +18164,301 @@
           "last_error",
           "approval_id",
           "approval_expires_at"
+        ]
+      },
+      "SyncCoverageRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "verify_provider": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date",
+          "verify_provider"
+        ]
+      },
+      "SyncCoverageResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "const": "sync-coverage-v1"
+          },
+          "window": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "start_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "end_date": {
+                "type": "string",
+                "format": "date"
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "time_zone": {
+                "const": "UTC"
+              }
+            },
+            "required": [
+              "start_date",
+              "end_date",
+              "days",
+              "time_zone"
+            ]
+          },
+          "stored": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "transaction_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "booked_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "pending_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "removed_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "first_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "duplicate_identity_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            },
+            "required": [
+              "transaction_count",
+              "booked_count",
+              "pending_count",
+              "removed_count",
+              "first_date",
+              "last_date",
+              "duplicate_identity_count"
+            ]
+          },
+          "sync": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "type": "string"
+              },
+              "requested_generation": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "completed_generation": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "queued": {
+                "type": "boolean"
+              },
+              "last_completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "readiness": {
+                "type": "string"
+              },
+              "source_revision": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "delivery_terminal_code": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_batches": {
+                "type": "array",
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "generation": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]*)$"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "changed_count": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]*)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "source_revision": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]*)$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "page_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "generation",
+                    "started_at",
+                    "changed_count",
+                    "source_revision",
+                    "page_count"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "state",
+              "requested_generation",
+              "completed_generation",
+              "queued",
+              "last_completed_at",
+              "readiness",
+              "source_revision",
+              "delivery_terminal_code",
+              "last_batches"
+            ]
+          },
+          "provider_comparison": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "not_requested",
+                  "not_ready",
+                  "runtime_unavailable",
+                  "provider_unavailable",
+                  "limit_exceeded",
+                  "provider_changed",
+                  "matched",
+                  "different"
+                ]
+              },
+              "pagination_complete": {
+                "type": "boolean"
+              },
+              "stable_repeat": {
+                "type": "boolean"
+              },
+              "comparison_profile": {
+                "const": "id-state-date-currency-amount-lineage-v1"
+              },
+              "provider_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "missing_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "extra_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "field_mismatch_count": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              }
+            },
+            "required": [
+              "state",
+              "pagination_complete",
+              "stable_repeat"
+            ]
+          },
+          "evidence_scope": {
+            "const": "currently_available_provider_transactions"
+          },
+          "bank_history_guaranteed": {
+            "const": false
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "profile",
+          "window",
+          "stored",
+          "sync",
+          "provider_comparison",
+          "evidence_scope",
+          "bank_history_guaranteed",
+          "checked_at"
         ]
       }
     },
