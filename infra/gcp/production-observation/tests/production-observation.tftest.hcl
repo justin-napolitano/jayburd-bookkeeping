@@ -18,7 +18,7 @@ run "finite_console_observation" {
   }
   assert {
     condition     = strcontains(local.query, "vector(time()) < 1802103114") && strcontains(local.query, "vector(time()) >= 1796919714") && strcontains(local.query, "or vector(0)") && strcontains(local.query, "sum_over_time(") && !strcontains(local.query, "increase(") && strcontains(local.query, "[10m]") && strcontains(local.query, "quarantined|backlog|stale")
-    error_message = "No-data/unhealthy monitoring must be gated at both campaign boundaries."
+    error_message = "No-data/unhealthy monitoring must total DELTA samples and be gated at both campaign boundaries."
   }
   assert {
     condition     = google_monitoring_alert_policy.health[0].conditions[0].condition_prometheus_query_language[0].disable_metric_validation == false
