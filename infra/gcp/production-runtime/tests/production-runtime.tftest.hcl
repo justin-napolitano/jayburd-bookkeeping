@@ -38,6 +38,10 @@ run "paused_production_profile" {
     error_message = "Bounded min0/max1 with idle CPU billing and no boost."
   }
   assert {
+    condition     = google_cloud_run_v2_service.web[0].template[0].timeout == "45s" && google_cloud_run_v2_service.api[0].template[0].timeout == "15s"
+    error_message = "The outer gateway allows cold startup without broadening the API execution budget."
+  }
+  assert {
     condition     = local.web_environment.BOOKKEEPING_API_ORIGIN == "https://jayburd-prod-api-9088794002.us-central1.run.app" && local.web_environment.BOOKKEEPING_PUBLIC_ORIGIN == "https://jayburd-prod-web-9088794002.us-central1.run.app" && google_cloud_run_v2_service.api[0].custom_audiences == tolist([local.api_origin])
     error_message = "Both browser origin and private bridge audience use exact Production destinations."
   }

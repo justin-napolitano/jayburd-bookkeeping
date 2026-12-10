@@ -101,7 +101,7 @@ resource "google_cloud_run_v2_service" "web" {
   }
   template {
     service_account                  = "jayburd-prod-frontend@${var.project_id}.iam.gserviceaccount.com"
-    timeout                          = "20s"
+    timeout                          = "45s"
     max_instance_request_concurrency = 32
     scaling {
       min_instance_count = 0

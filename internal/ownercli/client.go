@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -20,7 +21,20 @@ import (
 
 var ErrSession = errors.New("session unavailable; run jayburd auth login")
 var ErrLoginSetup = errors.New("login setup unavailable before password entry; check connectivity or retry with --ipv4 before auth")
-var ErrRequest = errors.New("request unavailable; retry with the same request ID")
+var ErrRequest = errors.New("request unavailable")
+
+// readFailure exposes only an HTTP status; read retries never invent a mutation identity.
+type readFailure struct{ status int }
+
+func (e readFailure) Error() string {
+	if e.status == 0 {
+		return "read unavailable; check connectivity and retry this command"
+	}
+	return fmt.Sprintf("read unavailable (HTTP %d); retry this command", e.status)
+}
+
+func (readFailure) Unwrap() error { return ErrRequest }
+
 var identifier = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 var requestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,96}$`)
 
@@ -73,7 +87,8 @@ func New(profile, dir string) (*Client, error) {
 		}
 		dir = filepath.Join(p, "jayburd")
 	}
-	return &Client{profile: profile, base: base, identity: "https://identitytoolkit.googleapis.com", secure: "https://securetoken.googleapis.com", dir: dir, http: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	// The gateway's45s platform budget includes cold startup; the client must outlive it.
+	return &Client{profile: profile, base: base, identity: "https://identitytoolkit.googleapis.com", secure: "https://securetoken.googleapis.com", dir: dir, http: &http.Client{Timeout: 60 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 // exchange bounds all provider/API bodies and returns fixed diagnostics, never provider text or URLs.
@@ -337,6 +352,9 @@ func (c *Client) API(ctx context.Context, method, path, key string, body []byte)
 	if e != nil {
 		if status == 401 {
 			return nil, ErrSession
+		}
+		if key == "" {
+			return nil, readFailure{status}
 		}
 		return nil, ErrRequest
 	}

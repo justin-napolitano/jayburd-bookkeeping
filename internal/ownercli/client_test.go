@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // TestIPv4TLSRecovery reaches a synthetic IPv4 server while retaining certificate and redirect checks.
@@ -432,6 +434,43 @@ func TestCoverageCLIExplicitRead(t *testing.T) {
 			}
 			if calls != 1 {
 				t.Fatal("invalid flags sent API requests")
+			}
+		})
+	}
+}
+
+// TestReadFailureAndOuterDeadline models a platform timeout without exposing its diagnostic body or retrying a read.
+func TestReadFailureAndOuterDeadline(t *testing.T) {
+	for _, status := range []int{504, 503, 401} {
+		t.Run(fmt.Sprint(status), func(t *testing.T) {
+			calls := 0
+			c, _ := fixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if authHandler(w, r) {
+					return
+				}
+				calls++
+				deadline, ok := r.Context().Deadline()
+				if !ok || time.Until(deadline) <= 45*time.Second || time.Until(deadline) > 61*time.Second {
+					t.Fatal("client deadline cannot outlive the gateway cold-start budget")
+				}
+				w.WriteHeader(status)
+				fmt.Fprint(w, password+" private SQL/provider detail")
+			})
+			if e := c.Login(context.Background(), "owner@example.invalid", syntheticPrompt); e != nil {
+				t.Fatal(e)
+			}
+			_, e := c.API(context.Background(), "POST", streamPath(selectedScope{entity, book, stream})+"/coverage", "", json.RawMessage(`{}`))
+			if e == nil || calls != 1 {
+				t.Fatal("failed read retried or accepted")
+			}
+			if status == 401 {
+				if e != ErrSession {
+					t.Fatal("identity recovery changed")
+				}
+				return
+			}
+			if !errors.Is(e, ErrRequest) || !strings.Contains(e.Error(), fmt.Sprint(status)) || strings.Contains(e.Error(), "request ID") || strings.Contains(e.Error(), password) || strings.Contains(e.Error(), "SQL") {
+				t.Fatal("unsafe or mutation-style read advice", e)
 			}
 		})
 	}

@@ -81,3 +81,16 @@ coverage verification plus a subsequent incremental request/status receipt.
 Use matched_available_provider data as the evidence scope; never turn counts,
 earliest/latest dates, HISTORICAL_UPDATE_COMPLETE or HTTP204 into guaranteed
 institutional history. Report absent/unstable/unavailable/limited evidence plainly.
+
+## Cold-start outer budget correction — 530
+
+Owner verification2026-12-10 showed gateway504 at20s while API returned200 in7.09s;
+platform startup records show gateway14.4s and API5.3s cold starts. The reviewed
+[Cloud Run request-timeout reference](https://docs.cloud.google.com/run/docs/configuring/request-timeout)
+(Timeout period / Set and update request timeout, Dec10) documents platform504
+and new revisions for config changes. Keep existing comparison12s, bridge12s and
+API15s execution budgets; allow45s at the outer Production gateway and60s in the
+native client for cold startup plus response delivery. This is transport/error
+recovery only, no financial mapping or ISO applicability change. See
+[530 measured evidence and proof](../runbooks/cli-timeouts.md). Successful API200
+alone is not acceptance of a provider match or institutional completeness.
