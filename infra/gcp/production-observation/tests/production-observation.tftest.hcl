@@ -17,7 +17,7 @@ run "finite_console_observation" {
     error_message = "Console monitoring creates only a scoped counter/policy, no implicit external messaging."
   }
   assert {
-    condition     = strcontains(local.query, "vector(time()) < 1802103114") && strcontains(local.query, "vector(time()) >= 1796919714") && strcontains(local.query, "or vector(0)") && strcontains(local.query, "[10m]") && strcontains(local.query, "quarantined|backlog|stale")
+    condition     = strcontains(local.query, "vector(time()) < 1802103114") && strcontains(local.query, "vector(time()) >= 1796919714") && strcontains(local.query, "or vector(0)") && strcontains(local.query, "sum_over_time(") && !strcontains(local.query, "increase(") && strcontains(local.query, "[10m]") && strcontains(local.query, "quarantined|backlog|stale")
     error_message = "No-data/unhealthy monitoring must be gated at both campaign boundaries."
   }
   assert {

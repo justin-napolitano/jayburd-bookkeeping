@@ -42,6 +42,10 @@ counter metric, 60s evaluation, heartbeat absence10min and unhealthy events. Pro
 gates both alerts to the explicit start/end (vector(time()) comparisons), preventing
 expected campaign expiry from alerting as a failure. Do not disable metric/query
 validation. Prove expressions and live metrics before claiming monitors active.
+Counters are nonnegative DELTA counts. Use `sum_over_time` to total recent events;
+`increase` differentiates cumulative counters and can treat steady delta counts
+as no events. See [Prometheus delta querying](https://prometheus.io/docs/prometheus/latest/feature_flags/#otlp-native-delta-support),
+Querying section; this does not enable experimental ingestion in the application.
 Personal email notification is optional and pending owner preference; console-only
 is the fallback. Never use corporate mailbox or copy a GitHub/owner token to cloud.
 No automatic alert-triggered mutation. Provider rejection/auth loss requires safe

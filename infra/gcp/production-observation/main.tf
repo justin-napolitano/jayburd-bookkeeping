@@ -1,7 +1,8 @@
 locals {
   health_selector    = "{\"logging.googleapis.com/user/jayburd_observation_health\",monitored_resource=\"cloud_run_revision\",service_name=\"jayburd-prod-acquisition-publisher\"}"
   unhealthy_selector = "{\"logging.googleapis.com/user/jayburd_observation_health\",monitored_resource=\"cloud_run_revision\",service_name=\"jayburd-prod-acquisition-publisher\",status=~\"expired|blocked|quarantined|backlog|stale\"}"
-  query              = var.observation == null ? "" : "(((sum(increase(${local.health_selector}[10m])) or vector(0)) < 1) or (sum(increase(${local.unhealthy_selector}[5m])) > 0)) and on() (vector(time()) >= ${var.observation.start_epoch + 600}) and on() (vector(time()) < ${var.observation.end_epoch})"
+  # Log counters contain nonnegative DELTA counts; sum samples instead of differentiating them.
+  query = var.observation == null ? "" : "(((sum(sum_over_time(${local.health_selector}[10m])) or vector(0)) < 1) or (sum(sum_over_time(${local.unhealthy_selector}[5m])) > 0)) and on() (vector(time()) >= ${var.observation.start_epoch + 600}) and on() (vector(time()) < ${var.observation.end_epoch})"
 }
 resource "google_logging_metric" "health" {
   count       = var.observation == null ? 0 : 1
