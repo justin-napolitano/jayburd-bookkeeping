@@ -1,6 +1,32 @@
 -- Owner-authorized finite Production observation and one-stream publisher health.
 BEGIN;
 SET LOCAL ROLE bookkeeping_owner;
+-- The observed run crosses the installed local USD window; append, never rewrite its provenance.
+CREATE FUNCTION reference.install_observation_usd() RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog,pg_temp AS $$
+DECLARE c reference.currency;
+ anchor_id constant uuid:='7ecf239a-85c5-4320-adb8-8b416877c417';
+ next_id constant uuid:='9b1ca154-0406-45dc-b80f-d7e394219532';
+ source_value constant text:='SIX-list-one:2026-09-17:sha256:33139b438657d1cee116ba737807ea71d19d6de4b90f799a09c56f0cc6a1b0ff';
+BEGIN
+ PERFORM pg_advisory_xact_lock(77421,hashtext('USD'));
+ SELECT * INTO c FROM reference.currency WHERE currency_version_id=anchor_id FOR SHARE;
+ IF NOT FOUND OR ROW(c.alphabetic_code,c.numeric_code,c.minor_unit,c.valid_from,c.valid_to,c.source_release) IS DISTINCT FROM
+ ROW('USD'::text,'840'::text,2::smallint,DATE '2026-09-17',DATE '2027-01-01',source_value)
+ THEN RAISE EXCEPTION USING ERRCODE='P2804',MESSAGE='observation_reference_anchor_rejected';END IF;
+ SELECT * INTO c FROM reference.currency WHERE currency_version_id=next_id;
+ IF FOUND THEN
+  IF ROW(c.alphabetic_code,c.numeric_code,c.minor_unit,c.valid_from,c.valid_to,c.source_release) IS DISTINCT FROM
+   ROW('USD'::text,'840'::text,2::smallint,DATE '2027-01-01',DATE '2027-02-09',source_value||';local-observation532-v1')
+  THEN RAISE EXCEPTION USING ERRCODE='P2804',MESSAGE='observation_reference_conflict';END IF;
+ ELSE
+  INSERT INTO reference.currency(currency_version_id,alphabetic_code,numeric_code,minor_unit,valid_from,valid_to,source_release)
+  VALUES(next_id,'USD','840',2,'2027-01-01','2027-02-09',source_value||';local-observation532-v1');
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION reference.install_observation_usd() FROM PUBLIC,bookkeeping_api,bookkeeping_sync,bookkeeping_webhook,bookkeeping_observer,bookkeeping_verifier,bookkeeping_publisher;
+-- Only an existing exact Production reference is continued during managed migration.
+DO $$ BEGIN IF current_database()='bookkeeping_prod' AND EXISTS(SELECT FROM reference.currency WHERE currency_version_id='7ecf239a-85c5-4320-adb8-8b416877c417')
+ THEN PERFORM reference.install_observation_usd();END IF;END $$;
 CREATE OR REPLACE FUNCTION integration.renew_source_approval(actor uuid,e uuid,b uuid,id uuid,k text,raw text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE t integration.sync_stream;i integration.sync_item;s banking.source_account;
@@ -104,7 +130,13 @@ BEGIN
  INTO quarantine_count,queue_age FROM integration.sync_delivery_operation o WHERE o.entity_id=d.entity_id AND o.book_id=d.book_id AND o.stream_id=sid AND o.state<>'succeeded'
  AND NOT EXISTS(SELECT FROM integration.sync_delivery_recovery r WHERE r.operation_id=o.operation_id);
  status_value:=CASE WHEN t.state='paused' OR i.state='paused' THEN 'paused' WHEN i.consent_expires_at<=clock_timestamp() THEN 'expired'
- WHEN NOT integration.signal_eligible(t) THEN 'blocked' WHEN quarantine_count>0 THEN 'quarantined' WHEN queue_age>900 THEN 'backlog'
+ WHEN NOT integration.signal_eligible(t) THEN 'blocked'
+ -- Predictable year-boundary reference gaps are unhealthy before collection reaches January.
+ WHEN NOT EXISTS(SELECT FROM banking.source_account s JOIN reference.currency bound ON bound.currency_version_id=s.currency_version_id
+ JOIN reference.currency c ON c.alphabetic_code=bound.alphabetic_code AND c.numeric_code IS NOT DISTINCT FROM bound.numeric_code
+ WHERE s.entity_id=t.entity_id AND s.book_id=t.book_id AND s.source_account_id=t.source_account_id AND c.minor_unit IS NOT NULL
+ AND c.valid_from<=DATE '2027-01-01' AND (c.valid_to IS NULL OR c.valid_to>=DATE '2027-02-09')) THEN 'blocked'
+ WHEN quarantine_count>0 THEN 'quarantined' WHEN queue_age>900 THEN 'backlog'
  WHEN age_value>93600 THEN 'stale' ELSE 'healthy' END;
  RETURN jsonb_build_object('status',status_value,'queued',t.requested_generation>t.completed_generation,'completion_age_seconds',age_value,'queue_age_seconds',queue_age,'quarantined_count',quarantine_count);
 END $$;

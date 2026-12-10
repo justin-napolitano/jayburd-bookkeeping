@@ -50,6 +50,31 @@ operator/owner handling. Notification delivery must be verified separately.
 No new financial exchange or mapping: existing Plaid2020-09-14/ISO4217 exact source
 mapping remains; ISO20022/21378 applicability unchanged. This slice is bounded
 operational authority and scheduling/health metadata, not accounting recognition.
+
+## Year boundary decision
+
+The installed USD/840/minor-unit2 reference has a local applicability end of
+2027-01-01, independently of provider consent. Reuse the already reviewed SIX
+List One2026-09-17 release/hash from production-book-bootstrap; do not claim a
+new current ISO release or an ISO effective date. Append a distinct immutable
+local coverage version[2027-01-01,2027-02-09) for this explicitly authorized run.
+Preserve the existing version, source binding, source dates and posted history.
+The final day covers provider dates through February8; runtime authority still
+ends February8 at16:11:54Z. This is a local coverage continuation, not a prediction
+that no ISO amendment can occur; unsupported changed currency/precision fails closed.
+
+Forward53 invokes an owner-only exact installer only in bookkeeping_prod with
+the exact existing public-reference anchor. Wrong/missing anchor, ID collision
+or overlapping reference fails atomically. Other databases are untouched unless
+their operator explicitly invokes the installer. No runtime self-provisioning.
+Installed reference evidence makes downgrade refuse; use a reviewed forward fix.
+Health reports blocked immediately if dated monetary reference coverage for
+January1 through February8 is absent, so live healthy heartbeat verifies this
+prerequisite before the date boundary arrives.
+Existing book periods/recognition policies still end at their current dates:
+collection remains independent of posting, with zero journals asserted in proof.
+Named proof TestObservationUSDRollover covers exact replay/conflict/overlap,
+both sides of midnight, precision/identity checks and preservation of old metadata.
 Synthetic proofs must cover daily/no-change/replay, quarantine/paused/revoked/expired
 and foreign stream/login denials,60/61-day caps, telemetry redaction and end-gated
 queries. Managed53, compatible qualified immutable images, monitoring readback and

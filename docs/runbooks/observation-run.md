@@ -23,6 +23,8 @@ re-import needed. Portfolio personal-infra22, sole forward53 OBS532-20261210.
 | Cloud monitoring | Metric jayburd_observation_health created; alertPolicies/18059785865453589762 created disabled with server-validated PromQL; no notification channels. Enable only after live heartbeat/source activation proof |
 | Quarantine | Real restricted SQL reports unknown outcomes as quarantined, excludes explicitly recovered terminal history, and preserves immutable receipts |
 | Reversibility | Disposable template53 down/up passes; merged1–52 unchanged |
+| Year boundary | Discovered installed reference end2027-01-01; approved observation contract now appends only immutable USD/840/2 coverage through Feb8 from the same pinned SIX release. Rollover fixture passes exact replay/anchor/conflict/overlap/date/precision/role denials with zero journals/policies; final migration1–53 up and daily catch-up pass |
+| CI repair | Final36f1f44 frontend/infrastructure passed; validate failed Go formatting on source_approval_integration_test.go. Corrected; pending next exact-source qualification |
 
 ## Current evidence
 

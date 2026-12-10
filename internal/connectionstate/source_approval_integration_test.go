@@ -41,7 +41,7 @@ func TestSourceApprovalRenewal(t *testing.T) {
 	c := connect(t, db, "synthetic_operator")
 	defer c.Close(context.Background())
 	exec(t, c, "SET ROLE bookkeeping_owner")
-	body["expires_at"] = time.Now().UTC().Add(60*24*time.Hour).Truncate(time.Second).Format(time.RFC3339)
+	body["expires_at"] = time.Now().UTC().Add(60 * 24 * time.Hour).Truncate(time.Second).Format(time.RFC3339)
 	first := call(t, db, productionAPI, renewalSQL, actor, entity, book, stream["stream_id"], "renew-once", raw(body))
 	if again := call(t, db, productionAPI, renewalSQL, actor, entity, book, stream["stream_id"], "renew-once", raw(body)); again != first {
 		t.Fatal("lost-reply replay changed approval")

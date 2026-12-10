@@ -3,7 +3,10 @@ BEGIN;
 SET LOCAL ROLE bookkeeping_owner;
 DROP FUNCTION integration.observation_health(uuid,uuid);
 DROP FUNCTION integration.observation_catchup(uuid,uuid);
-DO $$ BEGIN IF EXISTS(SELECT FROM integration.source_approval WHERE expires_at>recorded_at+interval '7 days') THEN RAISE EXCEPTION USING ERRCODE='P2804',MESSAGE='observation_evidence_retained'; END IF; END $$;
+DO $$ BEGIN IF EXISTS(SELECT FROM integration.source_approval WHERE expires_at>recorded_at+interval '7 days')
+ OR EXISTS(SELECT FROM reference.currency WHERE currency_version_id='9b1ca154-0406-45dc-b80f-d7e394219532')
+ THEN RAISE EXCEPTION USING ERRCODE='P2804',MESSAGE='observation_evidence_retained'; END IF; END $$;
+DROP FUNCTION reference.install_observation_usd();
 CREATE OR REPLACE FUNCTION integration.renew_source_approval(actor uuid,e uuid,b uuid,id uuid,k text,raw text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE t integration.sync_stream;i integration.sync_item;s banking.source_account;
