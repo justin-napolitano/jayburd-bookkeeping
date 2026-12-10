@@ -26,7 +26,7 @@ type mutation struct {
 	Subject string          `json:"subject"`
 }
 
-const Help = `jayburd [--profile production|sandbox] COMMAND
+const Help = `jayburd [--profile production|sandbox] [--ipv4] COMMAND
   auth login --email EMAIL   Sign in with password and TOTP (hidden terminal prompts)
   auth logout                Remove this profile's local session
   auth status                Verify the current signed-in subject
@@ -67,6 +67,7 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, prompt 
 	top.SetOutput(io.Discard)
 	profile := top.String("profile", "production", "")
 	state := top.String("state-dir", "", "")
+	ipv4 := top.Bool("ipv4", false, "use IPv4 when the local IPv6 route fails")
 	if top.Parse(args) != nil {
 		return errors.New("invalid options; use jayburd help")
 	}
@@ -78,6 +79,9 @@ func Run(ctx context.Context, args []string, out, diagnostics io.Writer, prompt 
 	c, e := New(*profile, *state)
 	if e != nil {
 		return e
+	}
+	if *ipv4 {
+		c.http.Transport = ipv4Transport()
 	}
 	return runWithClient(ctx, c, args, out, diagnostics, prompt)
 }
