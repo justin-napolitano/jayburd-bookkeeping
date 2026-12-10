@@ -4,8 +4,10 @@
 ## Status and boundary
 
 Owner requests actual60-day PostgreSQL collection under516. Known failed delivery
-is quarantined; no reset/relink or privileged data repair. Sole SQL51 reservation
-LINEAGE526-20261210 in65. Branch fix/526-pending-history from f240425.
+was quarantined; normal owner recovery now completed generation4 at04:48:07Z.
+No reset/relink or privileged data repair. SQL51 reservation
+LINEAGE526-20261210 released in65 after managed delivery. Source branch
+fix/526-pending-history from f240425; actual handoff ops/526-migration-release.
 
 ## Stage ledger
 
@@ -23,7 +25,7 @@ LINEAGE526-20261210 in65. Branch fix/526-pending-history from f240425.
 | Backup | Fresh managed1796875781491 SUCCESSFUL04:11:12Z, before schema51; no dump or rows inspected |
 | Managed51 | Qualified migrate98589e8b image: up2f6pw succeeded04:43:11Z; default restored to status. Independent statuscv4c4 succeeded04:44:33Z, validating clean51 and all embedded checksums |
 | Privacy | All running/queued Actions completed; repository restored private, builder pool/provider disabled. API/worker images and source/runtime expiry unchanged |
-| Handoff | Owner explicit known-failure request recover526-20261210 requested through normal CLI; actual new completion and60-day coverage remain unproved |
+| Handoff | Owner explicit known-failure request recover526-20261210 completed: requested4/completed4, queued=false, delivery succeeded, no errors/lease, last_completed_at2026-12-10T04:48:07.134186Z |
 
 ## Current evidence
 
@@ -83,9 +85,11 @@ closed; personal account restored. No corporate write was made by that attempt.
 
 ## Remaining work
 
-Existing owner sync request may now recover only known failed/abandoned delivery.
-Preserve expiry2026-12-11T03:48:22Z.
-Actual completion/coverage remain unproved; no direct product SQL repair.
+Owner recovery and actual fresh completion are confirmed. Parent516 retains
+bounded actual count/date/60-day coverage/gap evidence and a subsequent incremental
+catch-up receipt. This status alone is not independent financial-value equality or
+60-day completeness. Preserve expiry2026-12-11T03:48:22Z.
+No direct product SQL repair.
 Follow-up528 owns sanitized quarantine diagnostics and bounded collection evidence.
 
 ## PR handoff
