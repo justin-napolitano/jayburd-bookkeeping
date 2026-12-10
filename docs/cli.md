@@ -154,3 +154,9 @@ Repeating that same request ID recovers/replays the original intent; it does not
 request another generation. Compare coverage again after completion. Source and
 runtime approvals must still be valid. See [coverage contract](contracts/sync-coverage.md)
 and [release evidence](runbooks/sync-coverage.md) for deployment status.
+
+Cold-start correction530: the Production gateway allows45s and the native client
+60s for startup/delivery; API/comparison execution remains bounded. Failed reads
+report only safe HTTP status and ordinary command retry advice. Mutations retain
+the saved request body/ID and existing lost-response recovery. See
+[measured timeout evidence](runbooks/cli-timeouts.md).
