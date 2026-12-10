@@ -28,6 +28,7 @@ re-import needed. Portfolio personal-infra22, sole forward53 OBS532-20261210.
 | Delta metric review | Monitoring totals nonnegative DELTA samples with sum_over_time, including constant per-minute counts; rejects cumulative increase formulation. Revalidate disabled cloud policy before enabling |
 | Ingestion delay | Both log-metric windows10 minutes per Google guidance; persistent delayed unhealthy events remain visible |
 | Exact grants | CI reached observer privilege audit; register only observation_catchup/observation_health in the publisher allowlist. Observer and all direct-table/reference-install privileges remain denied |
+| Fixture correction | Connection runner has API/sync logins only: publisher reference-install denial now checks its effective PostgreSQL group ACL, retaining actual API/sync denial sessions. Renewal/rollover checks passed before this fixture-only failure |
 
 ## Current evidence
 

@@ -63,9 +63,13 @@ func TestObservationUSDRollover(t *testing.T) {
 					t.Fatal("dated currency boundary or precision changed", tc.date, err)
 				}
 			}
-			for _, login := range []string{"synthetic_runtime", "synthetic_sync", "synthetic_publisher"} {
+			for _, login := range []string{"synthetic_runtime", "synthetic_sync"} {
 				_, err = invoke(t, db, login, "SELECT reference.install_observation_usd()::text")
 				renewalCode(t, err, "42501")
+			}
+			// This runner creates API/sync logins; audit the publisher group's effective ACL directly.
+			if value(t, c, "SELECT has_function_privilege('bookkeeping_publisher','reference.install_observation_usd()','EXECUTE')::text") != "false" {
+				t.Fatal("publisher can install reference metadata")
 			}
 			if value(t, c, "SELECT count(*)::text FROM ledger.journal_entry") != "0" || value(t, c, "SELECT count(*)::text FROM ledger.book_policy") != "0" {
 				t.Fatal("reference installation authorized posting")
