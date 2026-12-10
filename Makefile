@@ -27,6 +27,10 @@ test:
 	bash scripts/test-migration-files.sh
 
 .PHONY: cli
+.PHONY: analytics-transfer-test
+analytics-transfer-test:
+	bash scripts/test-analytics-transfer.sh
+
 cli:
 	go build -trimpath -o bin/jayburd ./cmd/jayburd
 

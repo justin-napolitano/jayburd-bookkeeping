@@ -1,5 +1,9 @@
 # Project context
 
+API-based analytics transfer534: [contract](contracts/analytics-transfer.md) and
+[stages](runbooks/analytics-transfer.md). External Singer/BigQuery/daily reconciliation
+is personal-infra36. Events only plus daily repair; no15-minute polling or database dumps.
+
 Owner CLI/API acquisition work: [CLI guide](cli.md),
 [finite source approval](contracts/cli-source-approval.md) and
 [implementation stages](runbooks/cli-source-approval.md), issue519 under516.

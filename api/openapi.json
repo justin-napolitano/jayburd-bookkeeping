@@ -3661,7 +3661,7 @@
       "post": {
         "operationId": "prepareAccountRegistration",
         "summary": "Prepare selected accounts for recoverable registration",
-        "description": "Verified scoped selection only; strict16KiB JSON,1–25 unique account IDs. SQL persists exact mappings without binding.201 returns a saved register_accounts command. Execute/cancel/acknowledge through the existing command routes. No provider calls, new Item, automatic execution or browser persistence. Requires installed migration36 and finite runtime profile; see docs/contracts/registration-http.md.",
+        "description": "Verified scoped selection only; strict16KiB JSON,1\u201325 unique account IDs. SQL persists exact mappings without binding.201 returns a saved register_accounts command. Execute/cancel/acknowledge through the existing command routes. No provider calls, new Item, automatic execution or browser persistence. Requires installed migration36 and finite runtime profile; see docs/contracts/registration-http.md.",
         "parameters": [
           {
             "name": "entity_id",
@@ -6499,7 +6499,7 @@
       "post": {
         "operationId": "getSyncCoverage",
         "summary": "Read scoped stored transaction evidence and optionally compare current available provider history",
-        "description": "Read-only bounded inclusive date window (1–90 days). Explicit verify_provider performs two complete scans of the existing account, capped at 1000 transactions and 12 seconds. No refresh, cursor mutation, relink or history guarantee. Requires migration52. Counts do not prove institutional history completeness. Idempotency-Key is forbidden. See docs/contracts/sync-coverage.md.",
+        "description": "Read-only bounded inclusive date window (1\u201390 days). Explicit verify_provider performs two complete scans of the existing account, capped at 1000 transactions and 12 seconds. No refresh, cursor mutation, relink or history guarantee. Requires migration52. Counts do not prove institutional history completeness. Idempotency-Key is forbidden. See docs/contracts/sync-coverage.md.",
         "parameters": [
           {
             "name": "entity_id",
@@ -6565,6 +6565,194 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SyncCoverageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants": {
+      "post": {
+        "operationId": "authorizeAnalyticsTransfer",
+        "summary": "Owner-authorize one finite read-only workload/source grant",
+        "description": "Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsTransferGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed authorized result; extraction cursor is not target acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants/{grant_id}/revoke": {
+      "post": {
+        "operationId": "revokeAnalyticsTransfer",
+        "summary": "Owner-revoke an existing transfer grant",
+        "description": "Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "grant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "maxProperties": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed authorized result; extraction cursor is not target acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/query": {
+      "post": {
+        "operationId": "queryAnalyticsTransfer",
+        "summary": "Workload-authenticated pinned source revision transfer, including pending and removals",
+        "description": "Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticsTransferQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Committed authorized result; extraction cursor is not target acknowledgement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsTransferPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
               }
             }
           }
@@ -12920,7 +13108,7 @@
           "selection",
           "action"
         ],
-        "description": "Labels require1–100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
+        "description": "Labels require1\u2013100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
       },
       "PrivateLabelPreview": {
         "type": "object",
@@ -14089,7 +14277,7 @@
           "selection",
           "action"
         ],
-        "description": "Labels require1–100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
+        "description": "Labels require1\u2013100 exact selections; taxonomy actions require empty selection and retain every existing topic ID. SQL validates these conditional invariants."
       },
       "PrivateLabelPreviewV2": {
         "type": "object",
@@ -16340,7 +16528,7 @@
           "selection",
           "action"
         ],
-        "description": "Rule catalog edits require empty selection; rule apply requires1–100 exact current observations. SQL pins and explicit persisted preview/prepare/execute/ack are mandatory; no caller-supplied match results."
+        "description": "Rule catalog edits require empty selection; rule apply requires1\u2013100 exact current observations. SQL pins and explicit persisted preview/prepare/execute/ack are mandatory; no caller-supplied match results."
       },
       "PrivateLabelPreviewV3": {
         "type": "object",
@@ -18460,6 +18648,455 @@
           "bank_history_guaranteed",
           "checked_at"
         ]
+      },
+      "AnalyticsTransferGrant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grant_id",
+          "source_account_id",
+          "workload_subject",
+          "workload_email",
+          "expires_at"
+        ],
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workload_subject": {
+            "type": "string",
+            "pattern": "^[0-9]{10,30}$"
+          },
+          "workload_email": {
+            "type": "string",
+            "format": "email"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AnalyticsTransferQuery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "grant_id",
+          "mode",
+          "starts_on",
+          "through_date",
+          "cursor",
+          "limit"
+        ],
+        "properties": {
+          "profile": {
+            "type": "string",
+            "const": "analytics-transfer-v1"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "inventory",
+              "changes"
+            ]
+          },
+          "starts_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "through_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4096
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        }
+      },
+      "AnalyticsTransferPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "grant_id",
+          "source_account_id",
+          "through",
+          "records",
+          "next_cursor",
+          "checkpoint",
+          "bank_history_guaranteed"
+        ],
+        "properties": {
+          "profile": {
+            "type": "string",
+            "const": "analytics-transfer-v1"
+          },
+          "grant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "through": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "records": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "sequence",
+                    "kind",
+                    "record_id",
+                    "payload"
+                  ],
+                  "properties": {
+                    "sequence": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "transaction"
+                    },
+                    "record_id": {
+                      "type": "string"
+                    },
+                    "payload": {
+                      "$ref": "#/components/schemas/AnalyticsTransferTransaction"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "sequence",
+                    "kind",
+                    "record_id",
+                    "payload"
+                  ],
+                  "properties": {
+                    "sequence": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "source_account"
+                    },
+                    "record_id": {
+                      "type": "string"
+                    },
+                    "payload": {
+                      "$ref": "#/components/schemas/AnalyticsTransferSource"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkpoint": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bank_history_guaranteed": {
+            "type": "boolean",
+            "const": false
+          }
+        }
+      },
+      "AnalyticsTransferCurrency": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "currency_version_id",
+          "alphabetic_code",
+          "numeric_code",
+          "minor_unit",
+          "valid_from",
+          "valid_to",
+          "source_release"
+        ],
+        "properties": {
+          "currency_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "alphabetic_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "numeric_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "minor_unit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 9
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "valid_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "source_release": {
+            "type": "string"
+          }
+        }
+      },
+      "AnalyticsTransferTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entity_id",
+          "book_id",
+          "source_account_id",
+          "observation_id",
+          "namespace_id",
+          "revision",
+          "external_entry_id",
+          "amount",
+          "amount_lexeme",
+          "description",
+          "source_profile",
+          "recorded_at",
+          "previous_revision",
+          "provider_amount_lexeme",
+          "merchant_name",
+          "pending_external_entry_id",
+          "authorized_date",
+          "transaction_datetime",
+          "authorized_datetime",
+          "original_description",
+          "source_state",
+          "direction",
+          "booked_date",
+          "currency"
+        ],
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "namespace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "external_entry_id": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "amount_lexeme": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source_profile": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "type": "string"
+          },
+          "previous_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider_amount_lexeme": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "merchant_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pending_external_entry_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "authorized_date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "transaction_datetime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "authorized_datetime": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "original_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "booked",
+              "removed"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inflow",
+              "outflow",
+              "zero"
+            ]
+          },
+          "booked_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/AnalyticsTransferCurrency"
+          }
+        },
+        "description": "Original source facts, not accounting entries. Exact amounts and revisions are strings. Original provider pending identity is scoped by namespace."
+      },
+      "AnalyticsTransferSource": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entity_id",
+          "book_id",
+          "source_account_id",
+          "ledger_account_id",
+          "state",
+          "binding_revision",
+          "source_revision",
+          "book_name",
+          "entity_name",
+          "account_name",
+          "currency"
+        ],
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ledger_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "binding_revision": {
+            "type": "string"
+          },
+          "source_revision": {
+            "type": "string"
+          },
+          "book_name": {
+            "type": "string"
+          },
+          "entity_name": {
+            "type": "string"
+          },
+          "account_name": {
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/AnalyticsTransferCurrency"
+          }
+        }
       }
     },
     "responses": {

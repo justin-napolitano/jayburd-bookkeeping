@@ -10,6 +10,7 @@ import (
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/clouddb"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/observer"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/plaidprofile"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/transfer"
 )
 
 // ConsumerAdapters are explicitly constructed durable storage and credential resolution capabilities.
@@ -102,6 +103,13 @@ func Managed(parent context.Context, c Config, a ConsumerAdapters) (*Runtime, er
 		}
 	}
 	d := Dependencies{DB: pool, Verifier: verifier, Transport: queue, Close: closeAll}
+	if c.TransferTopic != "" {
+		d.TransferPublisher, e = transfer.NewPublisher(pool, c.BindingID, c.TransferTopic, tokens, dependency)
+		if e != nil {
+			closeAll()
+			return nil, ErrConfiguration
+		}
+	}
 	if runner != nil {
 		d.Runner = runner
 	}

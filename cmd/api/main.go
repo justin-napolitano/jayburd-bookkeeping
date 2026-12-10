@@ -49,6 +49,7 @@ func main() {
 	automaticSourcePosting := flag.Bool("automatic-source-posting", false, "explicit reviewed source-backed accounting after matching migration, grants and scoped policy")
 	automaticAccountingEnabled := flag.Bool("automatic-accounting-enabled", false, "explicit reviewed automatic-accounting settings/status API after matching migration and grants")
 	activationPlan := flag.String("collection-activation-plan-file", "", "explicit finite approved Sandbox adoption metadata file; absent disables adoption")
+	transferAudience := flag.String("transfer-audience", "", "explicit HTTPS API audience enables reviewed scoped analytics transfer after migration54")
 	flag.Parse()
 	if enrollment.Enabled {
 		enrollment.ProjectID = *project
@@ -63,6 +64,7 @@ func main() {
 	c.AutomaticSourcePosting = *automaticSourcePosting
 	c.AutomaticAccountingEnabled = *automaticAccountingEnabled
 	c.CollectionActivationPlanFile = *activationPlan
+	c.TransferAudience = *transferAudience
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	var d server.Dependencies

@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/clouddb"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/transfer"
 )
 
 var errConfiguration = errors.New("invalid server configuration")
@@ -23,10 +24,14 @@ type Config struct {
 	AutomaticSourcePosting                                                                          bool
 	AutomaticAccountingEnabled                                                                      bool
 	CollectionActivationPlanFile                                                                    string
+	TransferAudience                                                                                string
 }
 
 // Validate rejects ambiguous listener and origin configuration before dependencies start.
 func (c Config) Validate() error {
+	if c.TransferAudience != "" && (c.Mode != "managed" || !transfer.ValidAudience(c.TransferAudience)) {
+		return errConfiguration
+	}
 	if c.AutomaticAccountingEnabled && c.Mode != "managed" || c.AutomaticSourcePosting && (!c.AutomaticAccountingEnabled || c.Mode != "managed") {
 		return errConfiguration
 	}

@@ -411,7 +411,11 @@ func TestSourceRegistryPrivileges(t *testing.T) {
 				"prepare_automatic_accounting",
 				"execute_automatic_accounting",
 				"observe_automatic_accounting",
+				"authorize_transfer", "revoke_transfer", "query_transfer",
 			)
+		}
+		if role == "bookkeeping_publisher" {
+			allowed = []string{"transfer_notifications", "ack_transfer_notification"}
 		}
 		if value(t, c, `SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='banking' AND has_function_privilege($1,p.oid,'EXECUTE')<>(p.proname=ANY($2::text[]))`, role, allowed) != "0" {
 			t.Fatal("function privileges")

@@ -13,6 +13,25 @@ function metadata() { return new Response('synthetic.service.signature', {header
 /** Model one metadata fetch followed by an owned JSON API response. */
 function transport(response=Response.json({amount:'12.30'})) { return vi.fn<typeof fetch>().mockResolvedValueOnce(metadata()).mockResolvedValueOnce(response); }
 afterEach(() => vi.useRealTimers());
+
+describe('analytics transfer owner bridge',()=>{
+ const base='/v1/entities/00000000-0000-4000-8000-000000000001/books/00000000-0000-4000-8000-000000000002/transaction-transfers';
+ it.each(['/grants','/grants/00000000-0000-4000-8000-000000000003/revoke'])('preserves owner replay bytes and separate platform identity: %s',async suffix=>{
+  const fetcher=transport();const body='{"grant_id":"synthetic-unchanged"}';
+  const response=await createBridge(fetcher,()=>env)(request(base+suffix,{'Content-Type':'application/json'},body));
+  expect(response.status).toBe(200);
+  const [,init]=fetcher.mock.calls[1];const headers=new Headers(init?.headers);
+  expect(headers.get('Authorization')).toBe(bearer);expect(headers.get('X-Serverless-Authorization')).toBe('Bearer synthetic.service.signature');
+  expect(headers.has('Idempotency-Key')).toBe(false);expect(new TextDecoder().decode(init?.body as Uint8Array)).toBe(body);
+ });
+ it.each(['query','key','url','oversize','encoding'])('rejects inappropriate transfer routing/transport: %s',async mode=>{
+  const fetcher=vi.fn<typeof fetch>();const headers:Record<string,string>={'Content-Type':'application/json'};
+  if(mode==='key')headers['Idempotency-Key']='unexpected';if(mode==='encoding')headers['Content-Encoding']='gzip';
+  const path=base+(mode==='query'?'/query':'/grants')+(mode==='url'?'?actor=untrusted':'');
+  const response=await createBridge(fetcher,()=>env)(request(path,headers,mode==='oversize'?'x'.repeat(8193):'{}'));
+  expect(response.status).toBeGreaterThanOrEqual(400);expect(fetcher).not.toHaveBeenCalled();
+ });
+});
 describe('private API bridge', () => {
  it.each(['read','url','key','oversize','encoding'])('bounds the private source-activity read: %s',async(mode)=>{
   const path='/v1/entities/00000000-0000-4000-8000-000000000001/books/00000000-0000-4000-8000-000000000002/source-activity/query';

@@ -16,6 +16,9 @@ import (
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/collectionread"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/identity"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/ledger"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/observer"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/transfer"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/workerruntime"
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/option"
 )
@@ -125,6 +128,9 @@ func Managed(ctx context.Context, c Config) (Dependencies, error) {
 	if onboardingEnabled(c) && onboardingReady(start, pool) != nil {
 		return fail()
 	}
+	if c.TransferAudience != "" && transferReady(start, pool) != nil {
+		return fail()
+	}
 	svc := &ledger.Service{DB: pool}
 	app, err := firebase.NewApp(start, &firebase.Config{ProjectID: c.Project}, option.WithTokenSource(google.ComputeTokenSource("default", "https://www.googleapis.com/auth/cloud-platform")))
 	if err != nil {
@@ -141,6 +147,11 @@ func Managed(ctx context.Context, c Config) (Dependencies, error) {
 	d := Dependencies{Auth: auth, Operations: svc, Ready: func(ctx context.Context) error {
 		if err := runtimeReady(ctx, pool); err != nil {
 			return err
+		}
+		if c.TransferAudience != "" {
+			if err := transferReady(ctx, pool); err != nil {
+				return err
+			}
 		}
 		if c.CollectionEnabled {
 			if err := collectionReady(ctx, pool); err != nil {
@@ -162,6 +173,20 @@ func Managed(ctx context.Context, c Config) (Dependencies, error) {
 		}
 		return nil
 	}, Close: closeAll}
+	if c.TransferAudience != "" {
+		transport := workerruntime.DirectTransport()
+		verifier, err := observer.NewGoogleTokenVerifier(transport)
+		if err != nil {
+			transport.CloseIdleConnections()
+			return fail()
+		}
+		d.Transfer, err = transfer.Handler(auth, verifier, c.TransferAudience, &transfer.Service{DB: pool})
+		if err != nil {
+			transport.CloseIdleConnections()
+			return fail()
+		}
+		d.Close = func() { transport.CloseIdleConnections(); closeAll() }
+	}
 	if c.CollectionEnabled {
 		d.Collection = &collectionread.Service{DB: pool}
 		d.Labels = &collectionlabels.Service{DB: pool, Rules: collectionlabels.RuleProcessor{}, AutomaticCategories: c.AutomaticCategories}
@@ -191,6 +216,19 @@ func Managed(ctx context.Context, c Config) (Dependencies, error) {
 		}
 	}
 	return d, nil
+}
+
+// transferReady requires the exact narrow functions before the optional API is mounted.
+func transferReady(ctx context.Context, pool *pgxpool.Pool) error {
+	var ready bool
+	err := pool.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM unnest(ARRAY[
+ 'banking.authorize_transfer(uuid,uuid,uuid,text)','banking.revoke_transfer(uuid,uuid,uuid,uuid)',
+ 'banking.query_transfer(text,text,uuid,uuid,text)']) f(signature)
+ WHERE to_regprocedure(f.signature) IS NULL OR NOT has_function_privilege(current_user,to_regprocedure(f.signature),'EXECUTE'))`).Scan(&ready)
+	if err != nil || !ready {
+		return errors.New("dependencies unavailable")
+	}
+	return nil
 }
 
 // automaticAccountingReady requires the reviewed narrow entrypoints after ordinary role/table safety checks.

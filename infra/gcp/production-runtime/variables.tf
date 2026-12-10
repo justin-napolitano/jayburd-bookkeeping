@@ -23,6 +23,7 @@ variable "region" {
 variable "runtime" {
   description = "Public reviewed metadata only. Null creates no application, readback job or runtime IAM. Provider access remains expired."
   type = object({
+    analytics_transfer    = optional(bool, false)
     images                = object({ api = string, web = string, worker = string })
     firebase_api_key      = string
     client_id_version     = string
