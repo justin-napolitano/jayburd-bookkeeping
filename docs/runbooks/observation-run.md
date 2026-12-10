@@ -17,7 +17,12 @@ re-import needed. Portfolio personal-infra22, sole forward53 OBS532-20261210.
 | Synthetic SQL | Migrations1–53 up; connection-state suite passes including Production60day renewal, replay/current authority/cursor invariants |
 | Catch-up | Real restricted SQL/consumer/provider proof passes: daily once, unchanged-source identity, pause/expiry/revocation/foreign login denial |
 | Local checks | make check/build pass; syncdispatch/worker/API runtime tests pass; full socket tests require hosted CI because local bind is denied |
-| Infrastructure | Observation4/runtime11/acquisition11 mocked plans pass; live policy not created yet |
+| Infrastructure | Observation4/runtime11/acquisition11 mocked plans pass |
+| Runtime sockets | Complete ownercli/workerruntime/webhookhost tests pass in isolated Linux containers; no inherited owner auth or external network |
+| Release | PR533 opened by justin-napolitano; full hosted Seed and Infrastructure checks pending |
+| Cloud monitoring | Metric jayburd_observation_health created; alertPolicies/18059785865453589762 created disabled with server-validated PromQL; no notification channels. Enable only after live heartbeat/source activation proof |
+| Quarantine | Real restricted SQL reports unknown outcomes as quarantined, excludes explicitly recovered terminal history, and preserves immutable receipts |
+| Reversibility | Disposable template53 down/up passes; merged1–52 unchanged |
 
 ## Current evidence
 

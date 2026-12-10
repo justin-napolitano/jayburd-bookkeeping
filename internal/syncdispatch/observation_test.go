@@ -10,6 +10,7 @@ import (
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/observer"
 )
 
+// TestObservationEndSuppressesAllWork proves the deadline precedes SQL and queue access.
 func TestObservationEndSuppressesAllWork(t *testing.T) {
 	db := &fakeDB{answer: func(string, []any) []byte { t.Fatal("SQL after observation end"); return nil }}
 	p, err := NewObservationPublisher(db, testID, testID, time.Now().Add(-time.Second), transportFunc(func(context.Context, observer.Task) (observer.EnqueueResult, error) {
@@ -31,6 +32,7 @@ func TestObservationEndSuppressesAllWork(t *testing.T) {
 	}
 }
 
+// TestObservationConfirmedHealthAndUnknownCommit forbids heartbeats from unconfirmed operations.
 func TestObservationConfirmedHealthAndUnknownCommit(t *testing.T) {
 	for _, fault := range []string{"", "observation_catchup", "observation_health"} {
 		t.Run(fault, func(t *testing.T) {
@@ -83,6 +85,7 @@ func TestObservationConfirmedHealthAndUnknownCommit(t *testing.T) {
 	}
 }
 
+// TestObservationRejectsInvalidHealthAndDeadline rejects open metadata and unbounded operation.
 func TestObservationRejectsInvalidHealthAndDeadline(t *testing.T) {
 	for _, body := range []string{`{"status":"provider-secret"}`, `{"status":"healthy","queue_age_seconds":-1}`, `{"status":"healthy","quarantined_count":2}`, `{"status":"healthy","financial_rows":[]}`} {
 		db := &fakeDB{answer: func(string, []any) []byte { return []byte(body) }}
