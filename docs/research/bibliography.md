@@ -1,11 +1,12 @@
 # Research index
 
+[Pending526](../runbooks/pending-history-recovery.md): Plaid transaction states,2026-12-10.
+
 [CLI dependency patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09):
 Next/WebSocket advisory tables reviewed December9; severity gates unchanged.
 
-[CLI519](../contracts/cli-source-approval.md): Identity Platform TOTP,
-password/refresh and x/term selections,2026-12-09.
-[IPv4](../runbooks/cli-ipv4.md): Go DialContext/Transport.Clone selections,2026-12-10.
+[CLI519](../contracts/cli-source-approval.md): auth/xterm,2026-12-09.
+[IPv4](../runbooks/cli-ipv4.md): Go dial/transport,2026-12-10.
 
 [Rule workspace web release500](../runbooks/rule-workspace-web-release.md): selected Google Cloud image/no-traffic/promotion CLI and traffic lifecycle,2026-11-14; actual qualification remains separate.
 

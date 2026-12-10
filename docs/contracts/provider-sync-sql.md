@@ -176,7 +176,10 @@ Immutable provider revisions reference their predecessor and set/page/operation.
 Only the source observation's monotonic current pointer changes. Removal retains
 previous money/date as historical context and explicitly sets removed state. Pending
 replacement uses explicit same-namespace pending_transaction_id, resolved after all
-pages; unknown/nonpending/self/reused lineage rejects atomically. IDs stay distinct.
+pages. Forward51 retains unknown/nonpending parents as immutable scoped unresolved
+references and holds unposted review, while self/reused/contradictory lineage still
+rejects atomically. It never invents a missing pending observation. IDs stay distinct.
+See [526 evidence and decision](../runbooks/pending-history-recovery.md).
 
 Pending, zero and changed/removed unposted evidence are `correction_hold`; no draft
 can be created. Source snapshot increments once when a set changes evidence, making
