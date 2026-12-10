@@ -1,5 +1,30 @@
 # Image dependency patch sources — 2026-11-07
 
+## IS04 — Production BusyBox runtime gate, 2026-12-10
+
+Production build48453649251/attempt1 at dc20aeba98f6097983d77e15e8cf3cc78a614b64
+passed API/migrator/worker publication but rejected the web candidate
+sha256:eaaa9c570b90c149f2ee18999f5c4cbb40c636ad2fe4c010f8f4de6e3a4cc1b6.
+Rejected report SHA2562e565a89cf3b2447f95f9a9708dc7211812dfe2cd96b456fb570d135844a3bb3
+lists CVE-2026-140044 (HIGH) for busybox, busybox-binsh and ssl_client1.37.0-r31;
+fixed1.37.0-r32. These are runtime packages inherited from the unchanged pinned
+Node24.18.0 Alpine3.24 image, not new npm findings.
+
+Alpine's [security tracker](https://security.alpinelinux.org/vuln/CVE-2026-140044),
+description and branch-specific fixed-package table reviewed December10, identifies
+an OpenRC BusyBox httpd document-root/privilege default and records3.24's fix as
+1.37.0-r32. The scanner's Aqua page was unavailable. This app starts Node as a
+non-root user; no exploitability or absence-of-reachability claim is made.
+The release gate rejects installed HIGH findings independently of reachability.
+
+Select the existing minimal-runtime-APK mechanism and require all three installed
+subpackages at least1.37.0-r32. Keep the base digest, Node/Next/app code, non-root
+entrypoint and scanner threshold. Removing the shell risks the base entrypoint;
+advancing the entire base changes unrelated components. Acceptance: exact web
+container behavior and fresh image scan, then canonical hosted source/runtime/
+scan/publication evidence for a complete same-source candidate set. A source pin
+alone is not a fixed deployed image. No financial message or SQL changes.
+
 ## IS03 — CLI deployment dependency gate, 2026-12-09
 
 PR520 at `042ed84` passed hosted frontend build/browser checks but Seed run
