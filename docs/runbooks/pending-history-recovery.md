@@ -16,6 +16,7 @@ LINEAGE526-20261210 in65. Branch fix/526-pending-history from f240425.
 | Implementation | Forward51 retains immutable scoped reference/hold, preserves known-parent link semantics; historical migrations1–50/checksums unchanged |
 | Local gates | make check/test/build, migration-test/ledger-test, acquisition, sync-state and sync-dispatch PASS; cached exact digest Docker images used after registry EOF |
 | Catch-up proof | Missing/nonpending parent, literal exact amount/date/state oracle, replay without fetch, late actual parent without history rewrite, reused-parent atomic rollback, runtime table denial, evidence immutability and guarded down refusal PASS |
+| Integration | Updated with released IPv4 CLI/main; only bibliography conflict resolved, retaining both source records within the context budget. SQL51 unchanged |
 
 ## Current evidence
 

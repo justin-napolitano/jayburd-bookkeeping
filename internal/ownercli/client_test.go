@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,6 +15,61 @@ import (
 	"sync"
 	"testing"
 )
+
+// TestIPv4TLSRecovery reaches a synthetic IPv4 server while retaining certificate and redirect checks.
+func TestIPv4TLSRecovery(t *testing.T) {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil || net.ParseIP(host).To4() == nil {
+			t.Error("request did not use IPv4")
+		}
+		if r.URL.Path == "/api/auth-config" {
+			reply(w, publicConfig{"synthetic-api-key", "jayburd-bookkeeping-dev.firebaseapp.com", "jayburd-bookkeeping-dev"})
+			return
+		}
+		http.Redirect(w, r, "/api/auth-config", http.StatusFound)
+	}))
+	defer s.Close()
+	c, err := New("production", filepath.Join(t.TempDir(), "state"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.base = s.URL
+	tr := ipv4Transport()
+	defer tr.CloseIdleConnections()
+	c.http.Transport = tr
+	if _, _, err := c.exchange(context.Background(), "GET", s.URL+"/api/auth-config", "", "", "", nil); err == nil {
+		t.Fatal("untrusted TLS certificate accepted")
+	}
+	tr.TLSClientConfig = s.Client().Transport.(*http.Transport).TLSClientConfig.Clone()
+	prompted := false
+	stop := fmt.Errorf("stop before synthetic password entry")
+	err = c.Login(context.Background(), "owner@example.invalid", func(string) (string, error) {
+		prompted = true
+		return "", stop
+	})
+	if !prompted || err != ErrSession {
+		t.Fatalf("verified IPv4 configuration did not reach prompt: %v", err)
+	}
+	if _, code, err := c.exchange(context.Background(), "GET", s.URL+"/redirect", "", "", "", nil); err == nil || code != http.StatusFound {
+		t.Fatal("IPv4 transport followed redirect")
+	}
+}
+
+// TestLoginSetupErrorNeverPrompts distinguishes bootstrap failure without exposing response text.
+func TestLoginSetupErrorNeverPrompts(t *testing.T) {
+	c, _ := fixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		fmt.Fprint(w, password)
+	})
+	err := c.Login(context.Background(), "owner@example.invalid", func(string) (string, error) {
+		t.Fatal("prompted after failed public configuration")
+		return "", nil
+	})
+	if err != ErrLoginSetup || strings.Contains(err.Error(), password) {
+		t.Fatal("missing safe setup diagnostic")
+	}
+}
 
 const entity = "00000000-0000-4000-8000-000000000001"
 const book = "00000000-0000-4000-8000-000000000002"

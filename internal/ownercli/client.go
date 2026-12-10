@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,6 +19,7 @@ import (
 )
 
 var ErrSession = errors.New("session unavailable; run jayburd auth login")
+var ErrLoginSetup = errors.New("login setup unavailable before password entry; check connectivity or retry with --ipv4 before auth")
 var ErrRequest = errors.New("request unavailable; retry with the same request ID")
 var identifier = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 var requestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,96}$`)
@@ -41,6 +43,16 @@ type session struct {
 	Config  publicConfig `json:"config"`
 	Refresh string       `json:"refreshToken"`
 	Subject string       `json:"subject"`
+}
+
+// ipv4Transport preserves default proxy/TLS policy while selecting IPv4 for this client only.
+func ipv4Transport() *http.Transport {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	d := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	t.DialContext = func(ctx context.Context, _ string, address string) (net.Conn, error) {
+		return d.DialContext(ctx, "tcp4", address)
+	}
+	return t
 }
 
 // New selects only the deployed Production/Sandbox API gateway, never an arbitrary credential destination.
@@ -179,11 +191,11 @@ func validConfig(cfg publicConfig) bool {
 func (c *Client) Login(ctx context.Context, email string, prompt func(string) (string, error)) error {
 	b, _, e := c.exchange(ctx, "GET", c.base+"/api/auth-config", "", "", "", nil)
 	if e != nil {
-		return ErrSession
+		return ErrLoginSetup
 	}
 	var cfg publicConfig
 	if json.Unmarshal(b, &cfg) != nil || !validConfig(cfg) {
-		return ErrSession
+		return ErrLoginSetup
 	}
 	password, e := prompt("Password: ")
 	if e != nil || password == "" || len(password) > 1024 || len(email) > 254 {
