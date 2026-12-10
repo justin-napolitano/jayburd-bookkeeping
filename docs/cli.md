@@ -1,6 +1,6 @@
 # Owner CLI and API
 
-Candidate519: ordinary source control uses the Go CLI and existing authenticated
+Delivered519/528: ordinary source control uses the Go CLI and existing authenticated
 API. No web dashboard is needed. The existing HTTPS API gateway is transport;
 it still must be deployed/available. Bank-imposed reauthentication can require
 the bank's own sign-in flow. No browser cookies or database login are used.
@@ -92,17 +92,18 @@ dated coverage/count/gap evidence is needed to accept the60-day import.
 ## Runtime activation and release
 
 Source approval does not silently extend the deployment's separate operator
-deadline. The current Production API/publisher/consumer were observed with the
-expired November3 deadline. Compatible API/schema/gateway deployment and reviewed
-runtime activation remain516 operator work, using the existing CLI-managed cloud
-deployment path. This candidate CLI must report stalled/denied operation rather
-than claiming to activate those resources. No cloud/IAM/spending change is made
-by an ordinary owner command.
+deadline. Initial519 investigation found expired November3 runtime authorization;
+516 activation and526 repair were subsequently delivered. Release528 observed
+finite source/API/worker approval through2026-12-11T03:48:22Z. This is a dated
+release receipt, not perpetual authorization. Normal owner commands do not
+change cloud/IAM/runtime approval.
 
-Before release: apply reviewed forward migration50 through managed tooling,
-deploy compatible API and gateway, validate current runtime approval, then have
-the owner run normal CLI login/selection/renewal. Never replace owner sign-in with
-a Google user token, caller actor UUID, emulator or privileged SQL update.
+Managed migrations50/51/52 and compatible API/gateway were applied through
+reviewed release tooling. See [current release evidence](runbooks/sync-coverage.md)
+for exact images, execution/status receipts and remaining owner acceptance. Do
+not rerun setup/reset just because an earlier narrative describes an old blocker.
+Never substitute a Google user token, caller actor UUID, emulator or privileged
+SQL update for the owner's password/TOTP session.
 
 ## Direct API
 

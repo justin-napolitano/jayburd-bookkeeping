@@ -33,7 +33,7 @@ POST /v1/entities/{entity}/books/{book}/connections/streams/{stream}/coverage
 is a no-store read with exact JSON {start_date,end_date,verify_provider}. No
 Idempotency-Key, caller actor, revision, credential or provider rows accepted.
 Dates are inclusive,1–90 UTC calendar days, at most730 days old, not future.
-CLI sync coverage --days60 defaults to the60 complete UTC dates ending yesterday;
+CLI sync coverage --days 60 defaults to the60 complete UTC dates ending yesterday;
 --through YYYY-MM-DD overrides the last date. --verify-provider explicitly enables
 bounded read-only provider comparison. Default coverage reads aggregates only.
 
