@@ -270,7 +270,7 @@ func TestLostMutationReplyReplaysSavedRequest(t *testing.T) {
 	if e := c.writePrivate("session", session{c.profile, publicConfig{"synthetic-api-key", "jayburd-bookkeeping-dev.firebaseapp.com", "jayburd-bookkeeping-dev"}, refresh, "synthetic-owner"}); e != nil {
 		t.Fatal(e)
 	}
-	args := []string{"sync", "resume", "--entity", entity, "--book", book, "--stream", stream, "--authorize-for", "7d", "--request-id", "same-request"}
+	args := []string{"sync", "resume", "--entity", entity, "--book", book, "--stream", stream, "--authorize-for", "60d", "--request-id", "same-request"}
 	var out, diag bytes.Buffer
 	if e := runWithClient(context.Background(), c, args, &out, &diag, nil); e == nil {
 		t.Fatal("lost response accepted")

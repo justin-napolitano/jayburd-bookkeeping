@@ -1,0 +1,37 @@
+<!-- stage-runbook: true -->
+# Sixty-day monitored sync — 532
+
+## Status and boundary
+
+In progress on feat/532-observation-run from a821ec5; owner explicitly authorized
+60-day operation to2027-02-08T16:11:54Z. Historical516 accepted and closed; no
+re-import needed. Portfolio personal-infra22, sole forward53 OBS532-20261210.
+
+## Stage ledger
+
+| Stage | Evidence |
+| --- | --- |
+| Scope | Existing account/Item/cursor, finite60day maximum and original owner approval |
+| Decision | observation-run contract, explicit one-stream publisher opt-in/daily catch-up and sanitized health |
+| Monitoring | Google counter/PromQL; console-only pending explicit email preference; new root4 tests pass |
+| Synthetic SQL | Migrations1–53 up; connection-state suite passes including Production60day renewal, replay/current authority/cursor invariants |
+| Catch-up | Real restricted SQL/consumer/provider proof passes: daily once, unchanged-source identity, pause/expiry/revocation/foreign login denial |
+| Local checks | make check/build pass; syncdispatch/worker/API runtime tests pass; full socket tests require hosted CI because local bind is denied |
+| Infrastructure | Observation4/runtime11/acquisition11 mocked plans pass; live policy not created yet |
+
+## Current evidence
+
+API/publisher/sync/receiver healthy, existing mandate ends2026-12-11T03:48:22Z.
+No60-day activation claimed yet. Original source/credentials/cursor preserved.
+Existing1–52 immutable; no owner state/credential files or actual financial rows read.
+
+## Remaining work
+
+Implement and prove53, source/runtime/CLI caps, explicit stream scheduling/health,
+monitoring resources and end-gated alerts; qualify/merge/deploy/apply managed53;
+normal owner activation and exact bounded readback before run is active.
+
+## PR handoff
+
+Refs532,375,58,528. User authorizes60-day run and monitoring, not indefinite access,
+new provider products, extra accounts, bank reauthentication bypass or data export.

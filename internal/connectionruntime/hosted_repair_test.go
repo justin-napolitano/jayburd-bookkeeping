@@ -86,7 +86,7 @@ func TestHostedRepairRuntimeValidation(t *testing.T) {
 			case "malformed_approval":
 				c.ConsentExpiresAt = "tomorrow"
 			case "far_future":
-				c.ConsentExpiresAt = time.Now().Add(31 * 24 * time.Hour).UTC().Format(time.RFC3339)
+				c.ConsentExpiresAt = time.Now().Add(61 * 24 * time.Hour).UTC().Format(time.RFC3339)
 			}
 			db, token := &repairDB{}, &tokens{}
 			calls := 0

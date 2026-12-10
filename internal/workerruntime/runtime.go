@@ -31,6 +31,7 @@ type Config struct {
 	Mode, Instance, Listen, BindingID, PublisherPolicy string
 	Environment                                        string
 	ApprovalExpiresAt                                  string
+	ObservationStream                                  string
 	// Categories enables additive current-response metadata only for the consumer.
 	Categories bool
 	Caller     observer.CallerPolicy
@@ -47,6 +48,9 @@ func (c Config) component() string {
 
 // Validate rejects ambiguous mode, sockets and cross-project queue configuration before external access.
 func (c Config) Validate() error {
+	if c.ObservationStream != "" && (c.ProviderEnvironment() != "production" || c.Mode != "publisher" || c.PublisherPolicy == "shared-v1" || !uuid.MatchString(c.ObservationStream) || c.ObservationStream == "00000000-0000-0000-0000-000000000000") {
+		return ErrConfiguration
+	}
 	if c.Categories && c.Mode != "consumer" {
 		return ErrConfiguration
 	}
@@ -55,7 +59,7 @@ func (c Config) Validate() error {
 	}
 	if c.ProviderEnvironment() == "production" {
 		expiry, e := time.Parse(time.RFC3339, c.ApprovalExpiresAt)
-		if e != nil || expiry.IsZero() || expiry.Year() < 1 || expiry.After(time.Now().Add(30*24*time.Hour)) {
+		if e != nil || expiry.IsZero() || expiry.Year() < 1 || expiry.After(time.Now().Add(60*24*time.Hour)) {
 			return ErrConfiguration
 		}
 	} else if c.ApprovalExpiresAt != "" {
@@ -120,7 +124,10 @@ func New(c Config, d Dependencies) (*Runtime, error) {
 		}
 		var p *syncdispatch.Publisher
 		var err error
-		if c.PublisherPolicy == "shared-v1" {
+		if c.ObservationStream != "" {
+			end, _ := time.Parse(time.RFC3339, c.ApprovalExpiresAt)
+			p, err = syncdispatch.NewObservationPublisher(d.DB, c.BindingID, c.ObservationStream, end, d.Transport)
+		} else if c.PublisherPolicy == "shared-v1" {
 			p, err = syncdispatch.NewSharedPublisher(d.DB, d.Transport)
 		} else {
 			p, err = syncdispatch.NewPublisher(d.DB, c.BindingID, d.Transport)

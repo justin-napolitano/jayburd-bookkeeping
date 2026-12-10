@@ -19,6 +19,35 @@ func productionArgs() []string {
 	return append(args, "-provider-environment=production", "-provider-approval-expires-at="+time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "-bank-credential-key=projects/synthetic-project/locations/us-central1/keyRings/pilot/cryptoKeys/bank", "-link-handoff-key=projects/synthetic-project/locations/us-central1/keyRings/pilot/cryptoKeys/link")
 }
 
+// TestProductionObservationArguments pins the finite opt-in to a Production publisher.
+func TestProductionObservationArguments(t *testing.T) {
+	args := publisherArgs()
+	for i, v := range args {
+		args[i] = strings.ReplaceAll(v, "jayburd-dev", "jayburd-prod")
+	}
+	args = append(args, "-provider-environment=production", "-provider-approval-expires-at="+time.Now().Add(60*24*time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339), "-observation-stream=22222222-2222-4222-8222-222222222222")
+	if _, err := parse(args); err != nil {
+		t.Fatal("finite Production observation rejected", err)
+	}
+	for _, replacement := range [][2]string{{"-mode=publisher", "-mode=consumer"}, {"-provider-environment=production", "-provider-environment=sandbox"}, {"-observation-stream=22222222-2222-4222-8222-222222222222", "-observation-stream=00000000-0000-0000-0000-000000000000"}} {
+		changed := append([]string(nil), args...)
+		for i, v := range changed {
+			changed[i] = strings.ReplaceAll(v, replacement[0], replacement[1])
+		}
+		if _, err := parse(changed); err == nil {
+			t.Fatal("observation scope broadened")
+		}
+	}
+	for i, v := range args {
+		if strings.HasPrefix(v, "-provider-approval-expires-at=") {
+			args[i] = "-provider-approval-expires-at=" + time.Now().Add(61*24*time.Hour).UTC().Format(time.RFC3339)
+		}
+	}
+	if _, err := parse(args); err == nil {
+		t.Fatal("61-day runtime accepted")
+	}
+}
+
 // sharedProductionArgs pins the reviewed shared instance with fictional caller/version metadata only.
 func sharedProductionArgs() []string {
 	args := productionArgs()

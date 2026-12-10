@@ -53,12 +53,14 @@ do not publish it to CI or repository artifacts. The CLI does not connect to SQL
 
 `resume` explicitly renews local owner permission and requests acquisition of the
 same stream; `renew` preserves its paused/active state without requesting sync.
-Both need either `--authorize-for` (positive, up to7 days) or an exact UTC
+Both need either `--authorize-for` (positive, up to60 days in Production or7 in Sandbox) or an exact UTC
 `--until 2026-12-10T12:00:00Z`. Initial renewal support is one stream per Item and
 the original currently authorized owner. Shared Items fail without broadening
 sibling authorization. Revoked/disconnected/bank-reauth-required resources fail.
 
-**60 days is the history target, not the permission lifetime or retention rule.**
+History coverage and permission duration are independent. For the finite observation run use
+`sync resume --until 2027-02-08T16:11:54Z --request-id observation532-20261210`.
+See [the observation runbook](runbooks/observation-run.md) for prerequisites and monitoring.
 Renewal does not change the Item, credential, source IDs, cursor or imported
 history. Sync consumes complete available deltas; it must not discard older
 pages just to hide them from a60-day view. No categories or journals are created.
