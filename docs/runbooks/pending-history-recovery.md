@@ -17,6 +17,13 @@ LINEAGE526-20261210 in65. Branch fix/526-pending-history from f240425.
 | Local gates | make check/test/build, migration-test/ledger-test, acquisition, sync-state and sync-dispatch PASS; cached exact digest Docker images used after registry EOF |
 | Catch-up proof | Missing/nonpending parent, literal exact amount/date/state oracle, replay without fetch, late actual parent without history rewrite, reused-parent atomic rollback, runtime table denial, evidence immutability and guarded down refusal PASS |
 | Integration | Updated with released IPv4 CLI/main; only bibliography conflict resolved, retaining both source records within the context budget. SQL51 unchanged |
+| Review/merge | PR527 merged a59f2dc after focused949cd31 review/all affected local gates. Hosted PR jobs were still pending and explicitly disclosed; no bypass flag. Canonical Production qualification remains before managed apply |
+| Subsequent PR gates | All five exact949cd31 PR checks subsequently PASS, including validate25m55s; not claimed passed before merge |
+| Build | Owner/main/manual48470161714 attempt1 all seven jobs PASS. Four receipts regenerated against exact source/actor/workflow/target and independent registry digests matched; builder pool/provider disabled verified |
+| Backup | Fresh managed1796875781491 SUCCESSFUL04:11:12Z, before schema51; no dump or rows inspected |
+| Managed51 | Qualified migrate98589e8b image: up2f6pw succeeded04:43:11Z; default restored to status. Independent statuscv4c4 succeeded04:44:33Z, validating clean51 and all embedded checksums |
+| Privacy | All running/queued Actions completed; repository restored private, builder pool/provider disabled. API/worker images and source/runtime expiry unchanged |
+| Handoff | Owner explicit known-failure request recover526-20261210 requested through normal CLI; actual new completion and60-day coverage remain unproved |
 
 ## Current evidence
 
@@ -47,12 +54,39 @@ Plaid2020-09-14/non-ISO JSON mapping and ISO4217 currency/exact decimal/date rul
 remain unchanged. Internal evidence relation has no registered ISO20022 message;
 no conformance assertion. Audit export/ISO21378 mapping is unchanged/deferred.
 
+Qualified source target: `a59f2dc5b8bbf99958a1b6567f626b40b4f3b33c`.
+Build: https://github.com/justin-napolitano/jayburd-bookkeeping/actions/runs/48470161714 .
+Repository temporarily public under owner's prior until-workflow-complete mandate.
+Initially no hosted PR jobs appeared while the repository was private and the base
+conflicted; the public window and resolved base preceded successful checks.
+Clean native owner CLI rebuilt at a59f2dc, modified=false, retaining --ipv4.
+Existing API/workers still use the previously qualified f240425 images; this
+repair needs a compatible forward migration, not another frontend deployment.
+
+Qualified image prefix: `us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-prod/`.
+
+| Component | Verified digest | Use |
+| --- | --- | --- |
+| migrate | sha256:98589e8b9197a563543b63ee67a5cc96559317dfd3721c8330333d5fd33452fb | Actual managed51 up/status |
+| api | sha256:287ede1688f57abe5680d012b353e644a0f406f30ebbbca065de694738df7c35 | Candidate only |
+| web | sha256:af4671a3a538ba950028a9ca643ecf3b0d0c0dcfa7cfbe95db416613ac0eccc4 | Candidate only |
+| worker | sha256:6068375514bbdecb83229eef26eee13b732fe6a4d26bb8b2874d93935e9e4346 | Candidate only |
+
+Full execution names: `jayburd-prod-migrate-2f6pw`,
+`jayburd-prod-migrate-cv4c4`. Dedicated existing migrator identity, one task,
+up/status-only arguments target bookkeeping_prod on the existing shared
+jayburd-bookkeeping-dev:us-central1:jayburd-dev instance, finite06:00Z operator
+deadline. No down/ad hoc SQL/data fix. A nested SDK readback lacked local auth-DB
+write access; standalone normal SDK reads matched all four registry digests.
+GitHub account drift to corporate was detected before artifact work and failed
+closed; personal account restored. No corporate write was made by that attempt.
+
 ## Remaining work
 
-Qualify exact source, apply
-managed forward51 and independent status, then existing owner sync request may
-recover only known failed/abandoned delivery. Preserve expiry2026-12-11T03:48:22Z.
+Existing owner sync request may now recover only known failed/abandoned delivery.
+Preserve expiry2026-12-11T03:48:22Z.
 Actual completion/coverage remain unproved; no direct product SQL repair.
+Follow-up528 owns sanitized quarantine diagnostics and bounded collection evidence.
 
 ## PR handoff
 
