@@ -66,13 +66,16 @@ case "$1 $2 $3" in
    if [[ "$CASE" == stage ]]; then exit 1; fi
    echo "$4-r123" > "$4.ready"; echo "\${5#--image=}" > "$4.image" ;;
  "run services update-traffic") rev="\${5#--to-revisions=}"; if [[ "$CASE" == partial && "$rev" == jayburd-prod-web-r123=100 ]]; then exit 1; fi; echo "\${rev%=100}" > "$4.traffic" ;;
+ "run revisions describe")
+   digest=$(cat "\${4%-r123}.image")
+   echo '{"status":{"imageDigest":"'"$digest"'","conditions":[{"type":"Ready","status":"True"}]}}' ;;
  "run services describe")
    ready=$(cat "$4.ready" 2>/dev/null || echo "$4-old")
    traffic=$(cat "$4.traffic" 2>/dev/null || echo "$4-old")
    case "$5" in
     *value*image*) cat "$4.image";;
     *value*) echo "$ready";;
-    *) echo '{"status":{"latestReadyRevisionName":"'"$ready"'","latestCreatedRevisionName":"'"$ready"'","conditions":[{"type":"Ready","status":"True"}],"traffic":[{"percent":100,"revisionName":"'"$traffic"'"}]}}';;
+    *) echo '{"status":{"latestReadyRevisionName":"'"$traffic"'","latestCreatedRevisionName":"'"$ready"'","conditions":[{"type":"Ready","status":"True"}],"traffic":[{"percent":100,"revisionName":"'"$traffic"'"}]}}';;
    esac ;;
  *) exit 2;;
 esac`);

@@ -19,7 +19,7 @@ resource "google_project_iam_custom_role" "rollout" {
   project     = var.project_id
   role_id     = "jayburdProdPromotion"
   title       = "Jayburd update existing production resources"
-  permissions = ["run.services.get", "run.services.update", "run.jobs.get", "run.jobs.update", "run.jobs.run", "run.jobs.runWithOverrides", "run.executions.get"]
+  permissions = ["run.services.get", "run.revisions.get", "run.services.update", "run.jobs.get", "run.jobs.update", "run.jobs.run", "run.jobs.runWithOverrides", "run.executions.get"]
 }
 resource "google_cloud_run_v2_service_iam_member" "runtime" {
   for_each   = toset(["api", "web"])

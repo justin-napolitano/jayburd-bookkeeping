@@ -18,7 +18,7 @@ image() { jq -er ".$1" "$images"; }
 # Reject split traffic, tagged routes and updates already in flight.
 current() {
   run services describe "jayburd-prod-$1" --format='json(status.traffic,status.conditions,status.latestReadyRevisionName,status.latestCreatedRevisionName,spec.template.spec.containers[0].image)' |
-    jq -er '.status | select(.latestCreatedRevisionName == .latestReadyRevisionName)
+    jq -er --arg expected "${2:-}" '.status | select(.latestCreatedRevisionName == $expected or ($expected == "" and .latestReadyRevisionName == .traffic[0].revisionName))
       | select(any(.conditions[]; .type=="Ready" and .status=="True"))
       | select((.traffic|length)==1 and .traffic[0].percent==100 and .traffic[0].tag==null)
       | .traffic[0].revisionName | select(type=="string" and length>0)'
@@ -43,8 +43,10 @@ stage() {
   local name="jayburd-prod-$1" suffix="r$GITHUB_RUN_ID" digest ready
   digest=$(image "$1")
   run services update "$name" --image="$digest" --revision-suffix="$suffix" --no-traffic >/dev/null
-  ready=$(run services describe "$name" --format='value(status.latestReadyRevisionName)')
-  [[ "$ready" == "$name-$suffix" && "$(current "$1")" == "$2" ]] || exit 1
+  ready=$(run services describe "$name" --format='value(status.latestCreatedRevisionName)')
+  run revisions describe "$name-$suffix" --format='json(status.conditions,status.imageDigest)' |
+    jq -e --arg digest "$digest" '.status | .imageDigest==$digest and any(.conditions[]; .type=="Ready" and .status=="True")' >/dev/null || exit 1
+  [[ "$ready" == "$name-$suffix" && "$(current "$1" "$name-$suffix")" == "$2" ]] || exit 1
   [[ "$(run services describe "$name" --format='value(spec.template.spec.containers[0].image)')" == "$digest" ]] || exit 1
 }
 # Override only the current execution. The stored job stays expired and status-only.
@@ -70,7 +72,7 @@ migrate status
 stage api "$old_api"
 stage web "$old_web"
 fresh
-[[ "$(current api)" == "$old_api" && "$(current web)" == "$old_web" ]] || exit 1
+[[ "$(current api "jayburd-prod-api-r$GITHUB_RUN_ID")" == "$old_api" && "$(current web "jayburd-prod-web-r$GITHUB_RUN_ID")" == "$old_web" ]] || exit 1
 api_moved=no
 web_moved=no
 trap cleanup EXIT

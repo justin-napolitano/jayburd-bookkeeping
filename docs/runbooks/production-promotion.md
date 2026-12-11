@@ -64,3 +64,8 @@ accounts. Never authorize unreviewed source. No accounting effect is implied.
 
 Refs #547. No application code or SQL changes. Require both infrastructure and
 Seed validation. Keep the current #544 rollout separate from this new workflow.
+
+Zero-traffic evidence from #546 showed that the latest ready service pointer
+can remain on the prior revision. Check the candidate revision directly for
+Ready and the exact digest while verifying that the previous revision retains
+all traffic. The synthetic rollout models distinct created and serving names.
