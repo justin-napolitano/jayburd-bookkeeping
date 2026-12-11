@@ -64,3 +64,11 @@ declared x-module requirements; IS04 in image-security-sources.md records
 primary evidence and digest provenance. Add analytics-transfer-test to normal
 CI so the new restricted-source proof is continuously checked. Full exact-head
 CI/scan/release verification is pending; no live changes or grants yet.
+
+Hosted baa40e3 passed frontend/application and all validation steps through the
+existing observer suite. The newly added transfer runner hit the official PG
+entrypoint's temporary Unix-socket server before it restarted. Match established
+runners by waiting on127.0.0.1 TCP and explicitly failing readiness timeout; no
+product SQL/auth assertion changed. Give the bounded transfer proof its own job
+so this regression is reported independently of the full validation chain.
+Local shell syntax check and exact-head hosted rerun required.
