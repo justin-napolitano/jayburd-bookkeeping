@@ -3,6 +3,10 @@ name: Build Production images
 on:
   workflow_dispatch:
     inputs:
+      backend_only:
+        description: Build API, migration and worker images without a web release
+        type: boolean
+        default: false
       target_sha256:
         description: SHA256 of reviewed deploy/production-build-target.json
         required: true
@@ -19,6 +23,8 @@ jobs:
   validate:
     if: github.ref == 'refs/heads/main' && github.actor_id == '55423093' && github.repository_id == '1414515318' && github.triggering_actor == 'justin-napolitano'
     uses: ./.github/workflows/seed.yml
+    with:
+      backend_only: ${{ inputs.backend_only }}
   images:
     if: github.ref == 'refs/heads/main' && github.actor_id == '55423093' && github.triggering_actor == 'justin-napolitano'
     needs: validate
@@ -30,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [api, migrate, web, worker]
+        component: ${{ fromJSON(inputs.backend_only && '["api","migrate","worker"]' || '["api","migrate","web","worker"]') }}
     env:
       TARGET_SHA256: ${{ inputs.target_sha256 }}
       COMPONENT: ${{ matrix.component }}

@@ -6,6 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      backend_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +35,13 @@ jobs:
           cache: false
       - name: Validate context and tooling
         run: make check test build
+      # Retain the non-browser checks normally owned by the two web jobs.
+      - name: Qualify CLI and backend integrations
+        if: ${{ inputs.backend_only }}
+        run: |
+          make cli sandbox-bootstrap-test production-book-bootstrap-test
+          make automatic-accounting-test automatic-categorization-test
+          node --test scripts/image-receipt.test.mjs
       - name: Prove offline webhook release and rollout guards
         run: make release-test
       - name: Require Go formatting
@@ -118,6 +129,7 @@ jobs:
       - name: Scoped analytics transfer and committed outbox proof
         run: make analytics-transfer-test
   frontend:
+    if: ${{ !inputs.backend_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -144,7 +156,7 @@ jobs:
         run: npm --prefix web run review:build
       - name: Install Chromium for synthetic browser proof
         working-directory: web
-        run: npx --no-install playwright install --with-deps chromium
+        run: npx --no-install playwright install chromium
       - name: Exercise synthetic browser journeys
         run: make web-browser
       - name: Retain fictional frontend review and responsive screenshots
@@ -172,6 +184,7 @@ jobs:
       - name: Check browser dependency vulnerabilities
         run: npm --prefix web audit --audit-level=high
   application-integration:
+    if: ${{ !inputs.backend_only }}
     runs-on: ubuntu-24.04
     # Accounting adds restricted-SQL and complete application journeys to the existing suite.
     timeout-minutes: 30
@@ -196,7 +209,7 @@ jobs:
         run: npm --prefix web ci
       - name: Install Chromium for real application proof
         working-directory: web
-        run: npx --no-install playwright install --with-deps chromium
+        run: npx --no-install playwright install chromium
       - name: Automatic source-backed accounting and recovery through restricted SQL
         run: make automatic-accounting-test
       - name: Automatic accounting configuration through Next and restricted SQL

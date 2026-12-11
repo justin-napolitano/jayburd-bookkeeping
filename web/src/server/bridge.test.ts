@@ -392,3 +392,31 @@ describe('explicit collection coverage read',()=>{
  if(mode==='read'){expect(new Headers(fetcher.mock.calls[1][1]?.headers).has('Idempotency-Key')).toBe(false);expect(fetcher.mock.calls[1][0]).toBe(env.BOOKKEEPING_API_ORIGIN+path)}else expect(fetcher).not.toHaveBeenCalled();expect(result.headers.get('Cache-Control')).toBe('no-store');
  });
 });
+
+describe('owner CLI category backfill gateway', () => {
+ const path='/v1/entities/00000000-0000-4000-8000-000000000001/books/00000000-0000-4000-8000-000000000002/connections/streams/00000000-0000-4000-8000-000000000003/category-backfill';
+ const body=JSON.stringify({start_date:'2026-01-01',end_date:'2026-03-01',verify_provider:true});
+ it('forwards a bounded authenticated CLI request with the exact scope and bytes',async()=>{
+   const fetcher=transport(Response.json({profile:'plaid-category-history-v1',inserted_count:0}));
+   const result=await createBridge(fetcher,()=>env)(request(path,{'Content-Type':'application/json'},body));
+   expect(result.status).toBe(200);
+   expect(result.headers.get('Cache-Control')).toBe('no-store');
+   const [url,init]=fetcher.mock.calls[1];
+   expect(url).toBe(env.BOOKKEEPING_API_ORIGIN+path);
+   expect(new TextDecoder().decode(init?.body as Uint8Array)).toBe(body);
+   const headers=new Headers(init?.headers);
+   expect(headers.get('Authorization')).toBe(bearer);
+   expect(headers.has('Idempotency-Key')).toBe(false);
+   expect(headers.get('X-Serverless-Authorization')).toBe('Bearer synthetic.service.signature');
+ });
+ it.each(['get','query','key','encoding','oversize','suffix','origin'])('rejects %s before forwarding',async mode=>{
+   const headers:Record<string,string>={'Content-Type':'application/json'};
+   if(mode==='key')headers['Idempotency-Key']='x';
+   if(mode==='encoding')headers['Content-Encoding']='gzip';
+   if(mode==='origin')headers.Origin='https://other.example.invalid';
+   const fetcher=vi.fn<typeof fetch>();
+   const result=await createBridge(fetcher,()=>env)(request(path+(mode==='query'?'?x=1':mode==='suffix'?'/extra':''),headers,mode==='get'?undefined:mode==='oversize'?'x'.repeat(513):body));
+   expect(result.status).toBe(mode==='origin'?403:mode==='oversize'?413:['get','query','suffix'].includes(mode)?404:400);
+   expect(fetcher).not.toHaveBeenCalled();
+ });
+});

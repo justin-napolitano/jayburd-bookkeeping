@@ -9,8 +9,8 @@ const inaccessibleCommandAction = '/v1/commands/pending/clear';
 const bookPath = `/v1/entities/${uuid}/books/${uuid}`;
 // Connection paths are case-sensitive canonical UUID routes, matching the Go boundary.
 const connectionRead = new RegExp(`^${bookPath}/(?:connections|connection-attempts(?:/${uuid}(?:/registration)?)?|connections/streams/${uuid}/status)$`);
-// Coverage is a bounded no-store read; it never inherits mutation-key semantics.
-const connectionCoverage = new RegExp(`^${bookPath}/connections/streams/${uuid}/coverage$`);
+// Coverage and idempotent category backfill use bounded JSON with no caller key.
+const boundedStreamPost = new RegExp(`^${bookPath}/connections/streams/${uuid}/(?:coverage|category-backfill)$`);
 const connectionWrite = new RegExp(`^${bookPath}/(?:connection-attempts|connection-attempts/${uuid}/(?:execute|complete|reconcile|abandon|bindings|registration)|connections/streams/${uuid}/(?:disconnect|operations|renew-approval))$`);
 // Selection preparation has a smaller closed JSON boundary than provider handoffs.
 const registrationPreparation = new RegExp(`^${bookPath}/connection-attempts/${uuid}/registration$`);
@@ -91,9 +91,9 @@ function allowed(url: URL, method: string): boolean {
     }
     return true;
   }
-  if (connectionRead.test(url.pathname) || connectionWrite.test(url.pathname) || connectionCoverage.test(url.pathname)) {
+  if (connectionRead.test(url.pathname) || connectionWrite.test(url.pathname) || boundedStreamPost.test(url.pathname)) {
     return !url.href.includes('?') && !url.hash &&
-      (method === 'GET' && connectionRead.test(url.pathname) || method === 'POST' && (connectionWrite.test(url.pathname) || connectionCoverage.test(url.pathname)));
+      (method === 'GET' && connectionRead.test(url.pathname) || method === 'POST' && (connectionWrite.test(url.pathname) || boundedStreamPost.test(url.pathname)));
   }
   if (method === 'GET' && new RegExp(`^${bookPath}/trial-balance$`, 'i').test(url.pathname)) {
     return [...url.searchParams.keys()].length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('through_date') ?? '');
@@ -263,11 +263,11 @@ export function createBridge(transport: Transport = fetch, environment: () => Re
         if (registrationPreparation.test(url.pathname) && ((request.headers.get('Content-Type') ?? '').toLowerCase() !== 'application/json' || request.headers.has('Content-Encoding'))) return failure(400);
         // Durable command and connection transitions carry their own persisted operation identity.
         const key = request.headers.get('Idempotency-Key');
-        if ((transferOwner.test(url.pathname) || reviewQuery.test(url.pathname) || connectionCoverage.test(url.pathname) || collection) && (key !== null || request.headers.has('Content-Encoding') || request.headers.get('Content-Type') !== 'application/json')) return failure(400);
-        if (!transferOwner.test(url.pathname) && !accounting && !collection && !reviewQuery.test(url.pathname) && !connectionCoverage.test(url.pathname) && (key !== null || !(url.pathname === inaccessibleCommandAction || commandAction.test(url.pathname) || connectionAction.test(url.pathname))) && !/^[A-Za-z0-9._:-]{1,128}$/.test(key ?? '')) return failure(400);
+        if ((transferOwner.test(url.pathname) || reviewQuery.test(url.pathname) || boundedStreamPost.test(url.pathname) || collection) && (key !== null || request.headers.has('Content-Encoding') || request.headers.get('Content-Type') !== 'application/json')) return failure(400);
+        if (!transferOwner.test(url.pathname) && !accounting && !collection && !reviewQuery.test(url.pathname) && !boundedStreamPost.test(url.pathname) && (key !== null || !(url.pathname === inaccessibleCommandAction || commandAction.test(url.pathname) || connectionAction.test(url.pathname))) && !/^[A-Za-z0-9._:-]{1,128}$/.test(key ?? '')) return failure(400);
         headers.set('Content-Type', 'application/json');
         if (key !== null) headers.set('Idempotency-Key', key);
-        try { body = await read(request.body, transferOwner.test(url.pathname) ? 8192 : accounting ? 128 << 10 : collection ? collectionBodyLimit(url.pathname) : connectionCoverage.test(url.pathname) ? 512 : reviewQuery.test(url.pathname) ? 8192 : registrationPreparation.test(url.pathname) ? 16 << 10 : connectionWrite.test(url.pathname) ? 32 << 10 : limit, signal); } catch (error) { return failure(error instanceof RangeError ? 413 : 504); }
+        try { body = await read(request.body, transferOwner.test(url.pathname) ? 8192 : accounting ? 128 << 10 : collection ? collectionBodyLimit(url.pathname) : boundedStreamPost.test(url.pathname) ? 512 : reviewQuery.test(url.pathname) ? 8192 : registrationPreparation.test(url.pathname) ? 16 << 10 : connectionWrite.test(url.pathname) ? 32 << 10 : limit, signal); } catch (error) { return failure(error instanceof RangeError ? 413 : 504); }
       } else if (request.body !== null) return failure(400);
       if (config.cloud) headers.set('X-Serverless-Authorization', `Bearer ${await serviceToken(config.api, transport, signal)}`);
       const upstream = await transport(config.api + url.pathname + url.search, {

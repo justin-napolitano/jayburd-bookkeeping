@@ -65,3 +65,29 @@ WHERE source_account_id = @source_account_id
 ```
 
 Bind the source ID and dates as strings. The date window is inclusive.
+
+## CLI release boundary
+
+Issue 544 follow-up. The owner CLI sends authenticated POSTs through the
+existing HTTPS gateway. The first category backfill release needs a full
+build including the gateway route, matching API and migration 57. The route
+accepts a bounded 512-byte JSON body under the selected stream. Query
+parameters, extra suffixes, content encoding and caller idempotency keys
+are rejected. No dashboard action is required.
+
+The manual Production workflow defaults to the full image set. Leave
+`backend_only` false until the gateway supports this route. For subsequent
+releases with an unchanged, compatible gateway, the explicit backend option
+builds API, migrator and worker only. It retains the database and CLI
+checks, runtime tests and image scans. Pull requests and full builds retain
+browser checks. The hosted runner must provide the Chromium system libraries.
+The pinned Playwright installer downloads the browser without refreshing
+all third-party APT sources.
+
+Offline schema 2 manifests for migration 57 use `prepare-full` (four images)
+or `prepare-backend` (three images). Use schema 2 for the proof bundle and
+keep the existing per-image receipt format. Legacy schema 1 remains bound
+to migration 35. No proof authorizes deployment or owner sign-in.
+
+Local evidence includes TestCategoryBackfillCLI, TestCategoryHistoryPublication,
+the gateway regression suite and offline build-proof tests. No live access.

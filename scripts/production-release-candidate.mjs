@@ -29,7 +29,11 @@ export function validateProductionCandidate(bytes, approvedHash, now = Date.now(
     // One compact encoding prevents duplicate-key and parser/whitespace ambiguity.
     if (bytes.toString() !== JSON.stringify(m) + '\n') throw new Error(failure);
     keys(m, ['schemaVersion','environment','deployable','operation','project','projectNumber','region','createdAt','expiresAt','scheduling','source','images','database','secrets','keys','evidence']);
-    if (m.schemaVersion !== 1 || m.environment !== 'production' || m.deployable !== false || m.operation !== 'prepare' ||
+    // Profile 2 binds migration 57 and explicitly identifies the gateway scope.
+    const backend = m.schemaVersion === 2 && m.operation === 'prepare-backend';
+    const full = m.schemaVersion === 2 && m.operation === 'prepare-full';
+    const legacy = m.schemaVersion === 1 && m.operation === 'prepare';
+    if (!(backend || full || legacy) || m.environment !== 'production' || m.deployable !== false ||
         m.scheduling !== 'paused' || m.region !== 'us-central1' || typeof m.project !== 'string' ||
         !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(m.project) ||
         !integer(m.projectNumber) || m.projectNumber.length < 6 || ((m.project === 'jayburd-bookkeeping-dev') !== (m.projectNumber === '9088794002'))) throw new Error(failure);
@@ -37,14 +41,14 @@ export function validateProductionCandidate(bytes, approvedHash, now = Date.now(
     if (created > now || expires <= now || expires <= created || expires - created > 7 * 86400000) throw new Error(failure);
     keys(m.source, ['commit','run','attempt']);
     if (typeof m.source.commit !== 'string' || !/^[a-f0-9]{40}$/.test(m.source.commit) || !integer(m.source.run) || !integer(m.source.attempt)) throw new Error(failure);
-    keys(m.images, ['api','web','worker','migrate']);
+    keys(m.images, backend ? ['api','worker','migrate'] : ['api','web','worker','migrate']);
     for (const component of Object.keys(m.images)) {
       const prefix = `us-central1-docker.pkg.dev/${m.project}/jayburd-prod/${component}@sha256:`;
       if (typeof m.images[component] !== 'string' || !m.images[component].startsWith(prefix) || !digest(m.images[component].slice(prefix.length))) throw new Error(failure);
     }
     keys(m.database, ['instance','name','migration','checksumsSHA256']);
     if (m.database.instance !== (m.project === 'jayburd-bookkeeping-dev' ? `${m.project}:us-central1:jayburd-dev` : `${m.project}:us-central1:jayburd-prod`) || m.database.name !== (m.project === 'jayburd-bookkeeping-dev' ? 'bookkeeping_prod' : 'bookkeeping') ||
-        m.database.migration !== '35' || !digest(m.database.checksumsSHA256)) throw new Error(failure);
+        m.database.migration !== (legacy ? '35' : '57') || !digest(m.database.checksumsSHA256)) throw new Error(failure);
     keys(m.secrets, ['clientID','clientSecret']);
     for (const [field, suffix] of [['clientID','id'],['clientSecret','secret']]) {
       const prefix = `projects/${m.projectNumber}/secrets/jayburd-prod-bank-sync-client-${suffix}/versions/`;
