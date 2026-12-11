@@ -6,7 +6,7 @@ import (
 	"regexp"
 )
 
-// CategoryProfile names an explicit sidecar; it is not an accepted SQL publication profile.
+// CategoryProfile names the independently retained SQL sidecar, separate from financial revisions.
 const CategoryProfile = "jayburd-plaid-pfc-attribution/1"
 
 // PersonalFinanceCategory retains bounded provider attribution and a fixed abstention reason.
@@ -29,7 +29,7 @@ type CategoryAttribution struct {
 }
 
 // CategoryPage carries only safe metadata, bound to the independently retained current source page.
-// Removed identities intentionally have no category. This type has no current runner/API/SQL caller.
+// Removed identities intentionally have no category; acquisition stages this sidecar with its source page.
 type CategoryPage struct {
 	Profile          string                `json:"profile"`
 	SourcePageSHA256 string                `json:"source_page_sha256"`

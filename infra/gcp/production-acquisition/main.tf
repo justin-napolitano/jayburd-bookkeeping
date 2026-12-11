@@ -54,7 +54,7 @@ resource "google_cloud_run_v2_service" "worker" {
         "-evidence-bucket=${var.project_id}-jayburd-prod-acquisition-evidence",
         "-plaid-client-id-version=projects/${var.project_number}/secrets/jayburd-prod-bank-sync-client-id/versions/${var.runtime.client_id_version}",
         "-plaid-client-secret-version=projects/${var.project_number}/secrets/jayburd-prod-bank-sync-client-secret/versions/${var.runtime.client_secret_version}"
-      ], each.value == "publisher" && var.runtime.observation_stream_id != null ? ["-observation-stream=${var.runtime.observation_stream_id}"] : [], each.value == "publisher" && var.runtime.analytics_transfer ? ["-transfer-topic=projects/jnap-portfolio-tasks/topics/jayburd-transfer-events-v1"] : [])
+      ], each.value == "publisher" && var.runtime.observation_stream_id != null ? ["-observation-stream=${var.runtime.observation_stream_id}"] : [], each.value == "publisher" && var.runtime.analytics_transfer ? ["-transfer-topic=projects/jnap-portfolio-tasks/topics/jayburd-transfer-events-v1"] : [], each.value == "sync" && var.runtime.provider_categories ? ["-automatic-categories=true"] : [])
       resources {
         limits            = { cpu = "1", memory = "512Mi" }
         cpu_idle          = true

@@ -4536,8 +4536,8 @@ export interface components {
             expires_at: string;
         };
         AnalyticsTransferQuery: {
-            /** @constant */
-            profile: "analytics-transfer-v1";
+            /** @enum {string} */
+            profile: "analytics-transfer-v1" | "analytics-transfer-v2";
             /** Format: uuid */
             grant_id: string;
             /** @enum {string} */
@@ -4550,8 +4550,8 @@ export interface components {
             limit: number;
         };
         AnalyticsTransferPage: {
-            /** @constant */
-            profile: "analytics-transfer-v1";
+            /** @enum {string} */
+            profile: "analytics-transfer-v1" | "analytics-transfer-v2";
             /** Format: uuid */
             grant_id: string;
             /** Format: uuid */
@@ -4569,6 +4569,12 @@ export interface components {
                 kind: "source_account";
                 record_id: string;
                 payload: components["schemas"]["AnalyticsTransferSource"];
+            } | {
+                sequence: string;
+                /** @constant */
+                kind: "provider_category";
+                record_id: string;
+                payload: components["schemas"]["AnalyticsTransferProviderCategory"];
             })[];
             next_cursor: string | null;
             checkpoint: string | null;
@@ -4638,6 +4644,37 @@ export interface components {
             entity_name: string;
             account_name: string;
             currency: components["schemas"]["AnalyticsTransferCurrency"];
+        };
+        AnalyticsTransferProviderCategory: {
+            /** Format: uuid */
+            entity_id: string;
+            /** Format: uuid */
+            book_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            /** Format: uuid */
+            observation_id: string;
+            /** Format: uuid */
+            set_id: string;
+            observation_revision: string;
+            metadata_revision: string;
+            /** @constant */
+            source_profile: "jayburd-plaid-pfc-attribution/1";
+            page_index: number;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: date */
+            booked_date: string;
+            source_page_sha256: string;
+            personal_finance_category: {
+                version: string | null;
+                primary: string | null;
+                detailed: string | null;
+                confidence: string | null;
+                /** @enum {string} */
+                presence: "object" | "omitted" | "null";
+                unavailable_reason: string;
+            };
         };
     };
     responses: {

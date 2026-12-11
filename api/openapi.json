@@ -18697,7 +18697,10 @@
         "properties": {
           "profile": {
             "type": "string",
-            "const": "analytics-transfer-v1"
+            "enum": [
+              "analytics-transfer-v1",
+              "analytics-transfer-v2"
+            ]
           },
           "grant_id": {
             "type": "string",
@@ -18754,7 +18757,10 @@
         "properties": {
           "profile": {
             "type": "string",
-            "const": "analytics-transfer-v1"
+            "enum": [
+              "analytics-transfer-v1",
+              "analytics-transfer-v2"
+            ]
           },
           "grant_id": {
             "type": "string",
@@ -18822,6 +18828,32 @@
                     },
                     "payload": {
                       "$ref": "#/components/schemas/AnalyticsTransferSource"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "sequence",
+                    "kind",
+                    "record_id",
+                    "payload"
+                  ],
+                  "properties": {
+                    "sequence": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "provider_category"
+                    },
+                    "record_id": {
+                      "type": "string"
+                    },
+                    "payload": {
+                      "$ref": "#/components/schemas/AnalyticsTransferProviderCategory"
                     }
                   }
                 }
@@ -19095,6 +19127,125 @@
           },
           "currency": {
             "$ref": "#/components/schemas/AnalyticsTransferCurrency"
+          }
+        }
+      },
+      "AnalyticsTransferProviderCategory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entity_id",
+          "book_id",
+          "source_account_id",
+          "observation_id",
+          "set_id",
+          "observation_revision",
+          "metadata_revision",
+          "source_profile",
+          "page_index",
+          "recorded_at",
+          "booked_date",
+          "source_page_sha256",
+          "personal_finance_category"
+        ],
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "book_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_account_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "set_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "observation_revision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "metadata_revision": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "source_profile": {
+            "type": "string",
+            "const": "jayburd-plaid-pfc-attribution/1"
+          },
+          "page_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "booked_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "source_page_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "personal_finance_category": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "primary",
+              "detailed",
+              "confidence",
+              "presence",
+              "unavailable_reason"
+            ],
+            "properties": {
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "primary": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "detailed": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "presence": {
+                "type": "string",
+                "enum": [
+                  "object",
+                  "omitted",
+                  "null"
+                ]
+              },
+              "unavailable_reason": {
+                "type": "string"
+              }
+            }
           }
         }
       }
