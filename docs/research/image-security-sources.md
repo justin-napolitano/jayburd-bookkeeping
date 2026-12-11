@@ -104,3 +104,26 @@ identity gates and no-rebuild publication. Source checks and runtime compatibili
 must pass; a fresh trusted main build must report zero HIGH/CRITICAL findings
 for all four candidates before rollout. No exploitability, SLSA or security
 certification claim follows from these dependency changes.
+
+## IS04 — Transfer release security refresh (2026-12-11)
+
+Hosted source run48673260531 at595122e passed migrations, ledger, browser and
+composed application proof, then govulncheck reported GO-2026-7052,7051,7049,7039
+and7037. Current [official Go release history](https://go.dev/doc/devel/release#go1.26.12)
+(selected1.26.12 and1.27.5 entries) and complete official
+[7051](https://vuln.go.dev/ID/GO-2026-7051.json) /
+[7052](https://vuln.go.dev/ID/GO-2026-7052.json) JSON reports were reviewed.
+The reports fix the covered standard-library paths in1.26.12 and x/net in0.64.0.
+Use the patch on the existing1.26 line rather than a major toolchain upgrade;
+update matching Docker/CI/probe pins. Docker Hub official golang tag API returned
+1.26.12-alpine index digest
+`sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd`
+at2026-12-11T12:30Z (tag updated10:23UTC). CI must pull and prove that exact image.
+
+Upgrade x/net to0.64.0 and its declared x/crypto0.60.0, sys0.50.0, term0.48.0,
+text0.44.0 and sync0.25.0 requirements. Public module archives/modfiles and
+checksum-database records fetched over verified HTTPS; Go's normal checksum
+validation remains enabled. No TLS, vulnerability or severity exceptions.
+Local Go1.27.5 is patched but does not prove the pinned1.26.12 runtime; hosted
+exact-head gates and scanned candidate images remain required. No financial
+message/ISO/accounting semantics change. Existing SQL1–54 unchanged in this patch.

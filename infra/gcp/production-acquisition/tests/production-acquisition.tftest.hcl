@@ -114,3 +114,21 @@ run "reject_wrong_project_number" {
   variables { project_number = "9088794003" }
   expect_failures = [var.project_number]
 }
+
+run "explicit_transfer_relay" {
+  command = plan
+  variables {
+    runtime = {
+      analytics_transfer    = true
+      image                 = "us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-prod/worker@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      binding_id            = "00000000-0000-4000-8000-000000000011"
+      client_id_version     = "7"
+      client_secret_version = "9"
+      approval_expires_at   = timeadd(timestamp(), "24h")
+    }
+  }
+  assert {
+    condition     = contains(google_cloud_run_v2_service.worker["publisher"].template[0].containers[0].args, "-transfer-topic=projects/jnap-portfolio-tasks/topics/jayburd-transfer-events-v1") && !contains(google_cloud_run_v2_service.worker["sync"].template[0].containers[0].args, "-transfer-topic=projects/jnap-portfolio-tasks/topics/jayburd-transfer-events-v1") && google_cloud_scheduler_job.publisher[0].paused
+    error_message = "Only publisher gets metadata relay; no new source poll or unpaused schedule."
+  }
+}

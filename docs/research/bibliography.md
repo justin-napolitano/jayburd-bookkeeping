@@ -1,16 +1,17 @@
 # Research index
 
+[Transfer534](../contracts/analytics-transfer.md); [IS04](image-security-sources.md).
+
 [528](../contracts/sync-coverage.md);[532](../contracts/observation-run.md).
 
 [526](../runbooks/pending-history-recovery.md): Plaid states,Dec10.
 
-[CLI dependency patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09):
-Next/WebSocket advisory tables reviewed December9; severity gates unchanged.
+[CLI patches](image-security-sources.md#is03--cli-deployment-dependency-gate-2026-12-09): Next/WebSocket advisories Dec9; gates unchanged.
 
 [CLI519](../contracts/cli-source-approval.md): auth/xterm,2026-12-09.
 [IPv4](../runbooks/cli-ipv4.md): Go dial/transport,2026-12-10.
 
-[Rule workspace web release500](../runbooks/rule-workspace-web-release.md): selected Google Cloud image/no-traffic/promotion CLI and traffic lifecycle,2026-11-14; actual qualification remains separate.
+[Web500](../runbooks/rule-workspace-web-release.md): Google Cloud promotion/traffic CLI, Nov14; qualification separate.
 
 [Rule packs498](rule-pack-sources.md): YAML2 parser and owner-requested compact management, selected2026-11-12.
 

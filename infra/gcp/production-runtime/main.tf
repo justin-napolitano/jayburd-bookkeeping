@@ -49,7 +49,7 @@ resource "google_cloud_run_v2_service" "api" {
     }
     containers {
       image = var.runtime.images.api
-      args  = concat(["-mode=managed", "-listen=0.0.0.0:8080", "-project=${var.project_id}", "-origin=${local.public_origin}", "-database-mode=cloudsql", "-cloud-sql-instance=${var.project_id}:${var.region}:jayburd-dev"], local.connection_args)
+      args  = concat(["-mode=managed", "-listen=0.0.0.0:8080", "-project=${var.project_id}", "-origin=${local.public_origin}", "-database-mode=cloudsql", "-cloud-sql-instance=${var.project_id}:${var.region}:jayburd-dev"], local.connection_args, var.runtime.analytics_transfer ? ["-transfer-audience=${local.api_origin}"] : [])
       ports { container_port = 8080 }
       resources {
         limits            = { cpu = "1", memory = "512Mi" }
@@ -82,7 +82,7 @@ resource "google_cloud_run_v2_service_iam_binding" "api" {
   location = var.region
   name     = google_cloud_run_v2_service.api[0].name
   role     = "roles/run.invoker"
-  members  = ["serviceAccount:jayburd-prod-frontend@${var.project_id}.iam.gserviceaccount.com"]
+  members  = concat(["serviceAccount:jayburd-prod-frontend@${var.project_id}.iam.gserviceaccount.com"], var.runtime.analytics_transfer ? ["serviceAccount:jayburd-analytics@jnap-portfolio-tasks.iam.gserviceaccount.com"] : [])
 }
 
 // Public sign-in shell retains verified MFA and current SQL authority for every financial request.

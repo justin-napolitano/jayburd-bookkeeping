@@ -16,6 +16,8 @@ const connectionWrite = new RegExp(`^${bookPath}/(?:connection-attempts|connecti
 const registrationPreparation = new RegExp(`^${bookPath}/connection-attempts/${uuid}/registration$`);
 // Private search values travel only in a bounded no-store POST read body.
 const reviewQuery = new RegExp(`^${bookPath}/(?:review-items|source-activity)/query$`);
+// Only owner grant controls pass through the human gateway; workloads read the API directly.
+const transferOwner = new RegExp(`^${bookPath}/transaction-transfers/grants(?:/${uuid}/revoke)?$`);
 // Configuration carries its own body key; no automatic execution route exists.
 const accountingPolicy = new RegExp(`^${bookPath}/automatic-accounting$`);
 const accountingStatus = new RegExp(`^${bookPath}/automatic-accounting/status$`);
@@ -70,6 +72,7 @@ function configuration(env: Record<string, string | undefined>): BridgeConfig {
 /** Permit only currently implemented bookkeeping routes; deferred close/admin paths stay unavailable. */
 function allowed(url: URL, method: string): boolean {
   if (url.pathname.length + url.search.length > 4096) return false;
+  if (transferOwner.test(url.pathname)) return method === 'POST' && !url.href.includes('?') && !url.hash;
   if (accountingRoute(url.pathname)) return !url.href.includes('?') && !url.hash && (method === 'GET' || method === 'POST' && accountingPolicy.test(url.pathname));
   if (collectionRoute(url.pathname)) {
     if (url.href.includes('?') || url.hash) return false;
@@ -260,11 +263,11 @@ export function createBridge(transport: Transport = fetch, environment: () => Re
         if (registrationPreparation.test(url.pathname) && ((request.headers.get('Content-Type') ?? '').toLowerCase() !== 'application/json' || request.headers.has('Content-Encoding'))) return failure(400);
         // Durable command and connection transitions carry their own persisted operation identity.
         const key = request.headers.get('Idempotency-Key');
-        if ((reviewQuery.test(url.pathname) || connectionCoverage.test(url.pathname) || collection) && (key !== null || request.headers.has('Content-Encoding') || request.headers.get('Content-Type') !== 'application/json')) return failure(400);
-        if (!accounting && !collection && !reviewQuery.test(url.pathname) && !connectionCoverage.test(url.pathname) && (key !== null || !(url.pathname === inaccessibleCommandAction || commandAction.test(url.pathname) || connectionAction.test(url.pathname))) && !/^[A-Za-z0-9._:-]{1,128}$/.test(key ?? '')) return failure(400);
+        if ((transferOwner.test(url.pathname) || reviewQuery.test(url.pathname) || connectionCoverage.test(url.pathname) || collection) && (key !== null || request.headers.has('Content-Encoding') || request.headers.get('Content-Type') !== 'application/json')) return failure(400);
+        if (!transferOwner.test(url.pathname) && !accounting && !collection && !reviewQuery.test(url.pathname) && !connectionCoverage.test(url.pathname) && (key !== null || !(url.pathname === inaccessibleCommandAction || commandAction.test(url.pathname) || connectionAction.test(url.pathname))) && !/^[A-Za-z0-9._:-]{1,128}$/.test(key ?? '')) return failure(400);
         headers.set('Content-Type', 'application/json');
         if (key !== null) headers.set('Idempotency-Key', key);
-        try { body = await read(request.body, accounting ? 128 << 10 : collection ? collectionBodyLimit(url.pathname) : connectionCoverage.test(url.pathname) ? 512 : reviewQuery.test(url.pathname) ? 8192 : registrationPreparation.test(url.pathname) ? 16 << 10 : connectionWrite.test(url.pathname) ? 32 << 10 : limit, signal); } catch (error) { return failure(error instanceof RangeError ? 413 : 504); }
+        try { body = await read(request.body, transferOwner.test(url.pathname) ? 8192 : accounting ? 128 << 10 : collection ? collectionBodyLimit(url.pathname) : connectionCoverage.test(url.pathname) ? 512 : reviewQuery.test(url.pathname) ? 8192 : registrationPreparation.test(url.pathname) ? 16 << 10 : connectionWrite.test(url.pathname) ? 32 << 10 : limit, signal); } catch (error) { return failure(error instanceof RangeError ? 413 : 504); }
       } else if (request.body !== null) return failure(400);
       if (config.cloud) headers.set('X-Serverless-Authorization', `Bearer ${await serviceToken(config.api, transport, signal)}`);
       const upstream = await transport(config.api + url.pathname + url.search, {

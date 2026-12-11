@@ -178,3 +178,25 @@ run "reject_pilot_without_runtime" {
   }
   expect_failures = [var.pilot]
 }
+
+run "explicit_transfer_scope" {
+  command = plan
+  variables {
+    runtime = {
+      analytics_transfer = true
+      images = {
+        api    = "us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-prod/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        web    = "us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-prod/web@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        worker = "us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-prod/worker@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+      firebase_api_key      = "synthetic-public-browser-id"
+      client_id_version     = "7"
+      client_secret_version = "9"
+      readback_expires_at   = "2030-01-01T00:00:00Z"
+    }
+  }
+  assert {
+    condition     = contains(google_cloud_run_v2_service.api[0].template[0].containers[0].args, "-transfer-audience=${local.api_origin}") && google_cloud_run_v2_service_iam_binding.api[0].members == toset(["serviceAccount:jayburd-prod-frontend@jayburd-bookkeeping-dev.iam.gserviceaccount.com", "serviceAccount:jayburd-analytics@jnap-portfolio-tasks.iam.gserviceaccount.com"])
+    error_message = "Only explicit transfer selection adds the fixed workload invoker and exact audience."
+  }
+}

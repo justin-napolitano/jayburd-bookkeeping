@@ -16,6 +16,7 @@ import (
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/clouddb"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/observer"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/syncdispatch"
+	"github.com/justin-napolitano/jayburd-bookkeeping/internal/transfer"
 	"github.com/justin-napolitano/jayburd-bookkeeping/internal/workerhost"
 )
 
@@ -32,6 +33,7 @@ type Config struct {
 	Environment                                        string
 	ApprovalExpiresAt                                  string
 	ObservationStream                                  string
+	TransferTopic                                      string
 	// Categories enables additive current-response metadata only for the consumer.
 	Categories bool
 	Caller     observer.CallerPolicy
@@ -48,6 +50,9 @@ func (c Config) component() string {
 
 // Validate rejects ambiguous mode, sockets and cross-project queue configuration before external access.
 func (c Config) Validate() error {
+	if c.TransferTopic != "" && (c.Mode != "publisher" || c.PublisherPolicy == "shared-v1" || !transfer.ValidTopic(c.TransferTopic)) {
+		return ErrConfiguration
+	}
 	if c.ObservationStream != "" && (c.ProviderEnvironment() != "production" || c.Mode != "publisher" || c.PublisherPolicy == "shared-v1" || !uuid.MatchString(c.ObservationStream) || c.ObservationStream == "00000000-0000-0000-0000-000000000000") {
 		return ErrConfiguration
 	}
@@ -95,11 +100,12 @@ func (c Config) ProviderEnvironment() string {
 
 // Dependencies are injected capabilities, never raw credentials or caller-controlled provider routes.
 type Dependencies struct {
-	DB        acquisition.Beginner
-	Verifier  observer.TokenVerifier
-	Transport observer.Transport
-	Runner    syncdispatch.Runner
-	Close     func()
+	DB                acquisition.Beginner
+	Verifier          observer.TokenVerifier
+	Transport         observer.Transport
+	Runner            syncdispatch.Runner
+	Close             func()
+	TransferPublisher interface{ Tick(context.Context) error }
 }
 
 // Runtime owns one fixed-route worker and an idempotent dependency cleanup hook.
@@ -135,7 +141,14 @@ func New(c Config, d Dependencies) (*Runtime, error) {
 		if err != nil {
 			return nil, ErrConfiguration
 		}
-		h, e = observer.NewAcquisitionPublisherHTTP(p, d.Verifier, c.Caller)
+		var ticker observer.Ticker = p
+		if c.TransferTopic != "" {
+			if d.TransferPublisher == nil {
+				return nil, ErrConfiguration
+			}
+			ticker = transferTicker{p, d.TransferPublisher, func() bool { return c.ApprovedAt(time.Now()) }}
+		}
+		h, e = observer.NewAcquisitionPublisherHTTP(ticker, d.Verifier, c.Caller)
 	} else {
 		if d.Transport != nil || d.Runner == nil {
 			return nil, ErrConfiguration

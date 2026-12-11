@@ -657,7 +657,7 @@ func TestObserverExactPrivileges(t *testing.T) {
 		if role == "bookkeeping_observer" {
 			allowed = []string{"observe_claim", "observe_heartbeat", "observe_finish", "observe_fail"}
 		}
-		if value(t, c, `SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('ledger','reference','audit','integration','banking','reporting') AND has_function_privilege($1,p.oid,'EXECUTE') <> (n.nspname='integration' AND p.proname=ANY($2::text[]))`, role, allowed) != "0" {
+		if value(t, c, `SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('ledger','reference','audit','integration','banking','reporting') AND has_function_privilege($1,p.oid,'EXECUTE') <> ((n.nspname='integration' AND p.proname=ANY($2::text[])) OR ($1='bookkeeping_publisher' AND n.nspname='banking' AND p.proname IN ('transfer_notifications','ack_transfer_notification')))`, role, allowed) != "0" {
 			t.Fatal("function grant widened")
 		}
 		if value(t, c, `SELECT count(*)::text FROM pg_class x JOIN pg_namespace n ON n.oid=x.relnamespace WHERE n.nspname IN ('ledger','reference','audit','integration','banking','reporting') AND x.relkind IN ('r','p') AND has_table_privilege($1,x.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')`, role) != "0" {

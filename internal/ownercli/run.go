@@ -38,6 +38,8 @@ const Help = `jayburd [--profile production|sandbox] [--ipv4] COMMAND
   sync request|pause [--request-id ID] [scope flags]
   sync renew|resume --authorize-for 7d [--request-id ID] [scope flags]
   sync renew|resume --until RFC3339 [--request-id ID] [scope flags]
+  transfer authorize --source ID --workload-email EMAIL --workload-subject UID --until RFC3339 [--grant-id ID] [scope flags]
+  transfer revoke --grant-id ID [scope flags]
 Scope flags: --entity ID --book ID --stream ID. Defaults come from 'use'.
 60 days is the history target, not the authorization lifetime. Resume preserves the cursor.
 Source approval and queued work do not prove worker runtime activation or completed collection.
@@ -148,6 +150,9 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 			return e
 		}
 		return printJSON(b)
+	}
+	if command == "transfer" {
+		return c.transfer(ctx, args, out, diagnostics)
 	}
 	action := ""
 	if command == "sync" {

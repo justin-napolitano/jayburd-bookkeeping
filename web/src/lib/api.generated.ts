@@ -1736,6 +1736,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Owner-authorize one finite read-only workload/source grant
+         * @description Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.
+         */
+        post: operations["authorizeAnalyticsTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants/{grant_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Owner-revoke an existing transfer grant
+         * @description Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.
+         */
+        post: operations["revokeAnalyticsTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Workload-authenticated pinned source revision transfer, including pending and removals
+         * @description Explicit transfer feature gate and verified owner/workload identity; current source authorization on every page. No source-provider or accounting calls. Private selectors in bounded JSON body; no Idempotency-Key. Grant ID is exact mutation replay identity.
+         */
+        post: operations["queryAnalyticsTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4463,6 +4523,121 @@ export interface components {
             bank_history_guaranteed: false;
             /** Format: date-time */
             checked_at: string;
+        };
+        AnalyticsTransferGrant: {
+            /** Format: uuid */
+            grant_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            workload_subject: string;
+            /** Format: email */
+            workload_email: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        AnalyticsTransferQuery: {
+            /** @constant */
+            profile: "analytics-transfer-v1";
+            /** Format: uuid */
+            grant_id: string;
+            /** @enum {string} */
+            mode: "inventory" | "changes";
+            /** Format: date */
+            starts_on: string | null;
+            /** Format: date */
+            through_date: string | null;
+            cursor: string | null;
+            limit: number;
+        };
+        AnalyticsTransferPage: {
+            /** @constant */
+            profile: "analytics-transfer-v1";
+            /** Format: uuid */
+            grant_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            through: string;
+            records: ({
+                sequence: string;
+                /** @constant */
+                kind: "transaction";
+                record_id: string;
+                payload: components["schemas"]["AnalyticsTransferTransaction"];
+            } | {
+                sequence: string;
+                /** @constant */
+                kind: "source_account";
+                record_id: string;
+                payload: components["schemas"]["AnalyticsTransferSource"];
+            })[];
+            next_cursor: string | null;
+            checkpoint: string | null;
+            /** @constant */
+            bank_history_guaranteed: false;
+        };
+        AnalyticsTransferCurrency: {
+            /** Format: uuid */
+            currency_version_id: string;
+            alphabetic_code: string;
+            numeric_code: string | null;
+            minor_unit: number | null;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            source_release: string;
+        };
+        /** @description Original source facts, not accounting entries. Exact amounts and revisions are strings. Original provider pending identity is scoped by namespace. */
+        AnalyticsTransferTransaction: {
+            /** Format: uuid */
+            entity_id: string;
+            /** Format: uuid */
+            book_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            /** Format: uuid */
+            observation_id: string;
+            /** Format: uuid */
+            namespace_id: string;
+            revision: string;
+            external_entry_id: string;
+            amount: string;
+            amount_lexeme: string;
+            description: string;
+            source_profile: string;
+            recorded_at: string;
+            previous_revision: string | null;
+            provider_amount_lexeme: string | null;
+            merchant_name: string | null;
+            pending_external_entry_id: string | null;
+            authorized_date: string | null;
+            transaction_datetime: string | null;
+            authorized_datetime: string | null;
+            original_description: string | null;
+            /** @enum {string} */
+            source_state: "pending" | "booked" | "removed";
+            /** @enum {string} */
+            direction: "inflow" | "outflow" | "zero";
+            /** Format: date */
+            booked_date: string;
+            currency: components["schemas"]["AnalyticsTransferCurrency"];
+        };
+        AnalyticsTransferSource: {
+            /** Format: uuid */
+            entity_id: string;
+            /** Format: uuid */
+            book_id: string;
+            /** Format: uuid */
+            source_account_id: string;
+            /** Format: uuid */
+            ledger_account_id: string;
+            state: string;
+            binding_revision: string;
+            source_revision: string;
+            book_name: string;
+            entity_name: string;
+            account_name: string;
+            currency: components["schemas"]["AnalyticsTransferCurrency"];
         };
     };
     responses: {
@@ -7840,6 +8015,115 @@ export interface operations {
                 };
             };
             /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    authorizeAnalyticsTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsTransferGrant"];
+            };
+        };
+        responses: {
+            /** @description Committed authorized result; extraction cursor is not target acknowledgement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Sanitized failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeAnalyticsTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+                book_id: string;
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Committed authorized result; extraction cursor is not target acknowledgement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Sanitized failure */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    queryAnalyticsTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsTransferQuery"];
+            };
+        };
+        responses: {
+            /** @description Committed authorized result; extraction cursor is not target acknowledgement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsTransferPage"];
+                };
+            };
+            /** @description Sanitized failure */
             default: {
                 headers: {
                     [name: string]: unknown;

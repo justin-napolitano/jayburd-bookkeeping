@@ -30,6 +30,7 @@ variable "runtime" {
     approval_expires_at     = string
     public_webhook_approved = optional(bool, false)
     observation_stream_id   = optional(string)
+    analytics_transfer      = optional(bool, false)
   })
   default = null
   validation {

@@ -34,6 +34,7 @@ type Dependencies struct {
 	SourcePosting AutomaticRunner
 	Onboarding    collectiononboarding.Operations
 	Activation    *collectionactivation.Service
+	Transfer      http.Handler
 	Ready         func(context.Context) error
 	Close         func()
 }
@@ -100,6 +101,12 @@ func New(c Config, d Dependencies) (*Server, error) {
 		}
 		application := http.NewServeMux()
 		application.Handle("/v1/", ledger.Handler(d.Auth, d.Operations))
+		if c.TransferAudience != "" {
+			if d.Transfer == nil {
+				return nil, errConfiguration
+			}
+			application.Handle("/v1/entities/{entity}/books/{book}/transaction-transfers/", d.Transfer)
+		}
 		if c.AutomaticAccountingEnabled {
 			accounting := autopost.Handler(d.Auth, d.Accounting, c.AutomaticSourcePosting)
 			application.Handle("/v1/entities/{entity}/books/{book}/automatic-accounting", accounting)
