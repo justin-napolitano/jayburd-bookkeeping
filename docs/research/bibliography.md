@@ -1,6 +1,6 @@
 # Research index
 
-[Transfer534](../contracts/analytics-transfer.md): PG17,OIDC,CloudEvents1.0.2,Singer; Dec10 selected review.
+[Transfer534](../contracts/analytics-transfer.md); [IS04](image-security-sources.md).
 
 [528](../contracts/sync-coverage.md);[532](../contracts/observation-run.md).
 

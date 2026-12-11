@@ -52,3 +52,15 @@ history complete. No new runtime, grant, migration or financial transfer deploye
 Refs534,517 and personal-infra36. Source implementation and external PR38 remain
 separate from live acceptance. Safe receipts contain only counts/cursors/status.
 Release the source writer claim at handoff; never edit released migration SQL.
+
+## Verification continuation — 2026-12-11
+
+Hosted Seed48673260531 at595122e independently passes frontend104 browser tests,
+all application-integration journeys, full migration/ledger/provider/observer/
+registry gates and formatting. Local runner limitations no longer block those
+checks. Validate failed only reachable dependency vulnerabilities (7052,7051,7049,
+7039,7037). Apply minimum Go1.26.12 and x/net0.64.0 security refresh with its
+declared x-module requirements; IS04 in image-security-sources.md records
+primary evidence and digest provenance. Add analytics-transfer-test to normal
+CI so the new restricted-source proof is continuously checked. Full exact-head
+CI/scan/release verification is pending; no live changes or grants yet.
