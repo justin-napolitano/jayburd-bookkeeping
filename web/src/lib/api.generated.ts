@@ -1736,6 +1736,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/category-backfill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retain Plaid category evidence for matching transactions
+         * @description Bounded owner-authorized cached history with two stable reads and exact source revision matching. A repeat adds evidence only where the current revision has no provider category. Requires migration 57.
+         */
+        post: operations["backfillCategoryHistory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants": {
         parameters: {
             query?: never;
@@ -4675,6 +4695,18 @@ export interface components {
                 presence: "object" | "omitted" | "null";
                 unavailable_reason: string;
             };
+        };
+        CategoryHistoryResult: {
+            /** @constant */
+            profile: "plaid-category-history-v1";
+            provider_count: number;
+            matched_count: number;
+            matched_with_category: number;
+            inserted_count: number;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
         };
     };
     responses: {
@@ -8049,6 +8081,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncCoverageResult"];
+                };
+            };
+            /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    backfillCategoryHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entity_id: string;
+                book_id: string;
+                stream_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncCoverageRequest"] & {
+                    /** @constant */
+                    verify_provider?: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Authorized safe result */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncCoverageResult"] | components["schemas"]["CategoryHistoryResult"];
                 };
             };
             /** @description Fixed safe failure; uncertain credentials/commits remain unresolved. */

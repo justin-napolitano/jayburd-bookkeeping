@@ -54,7 +54,7 @@ func DecodePageWithCategories(raw []byte, expected Expected) (Page, CategoryPage
 			change = "modified"
 		}
 		for _, transaction := range transactions {
-			category, err := currentCategory(transaction.Raw)
+			category, err := TransactionCategory(transaction)
 			if err != nil {
 				return Page{}, CategoryPage{}, err
 			}
@@ -64,7 +64,12 @@ func DecodePageWithCategories(raw []byte, expected Expected) (Page, CategoryPage
 	return financial, sidecar, nil
 }
 
-// currentCategory interprets only already-validated current transaction bytes, retaining no raw data.
+// TransactionCategory reads metadata from an already validated provider transaction.
+func TransactionCategory(t Transaction) (PersonalFinanceCategory, error) {
+	return currentCategory(t.Raw)
+}
+
+// currentCategory interprets only already-validated transaction bytes.
 func currentCategory(raw []byte) (PersonalFinanceCategory, error) {
 	var transaction map[string]json.RawMessage
 	if json.Unmarshal(raw, &transaction) != nil {

@@ -126,6 +126,7 @@ func (r *sqlRepository) attempt(ctx context.Context, query string, args ...any) 
 
 // queries is a closed trusted-backend SQL surface; request strings never select SQL.
 var queries = map[string]string{
+	"publish_category_history":         "SELECT integration.publish_category_history($1,$2,$3,$4,$5,$6,$7,$8)::text",
 	"connection_coverage_context":      "SELECT integration.connection_coverage_context($1,$2,$3,$4,$5,$6)::text",
 	"compare_connection_coverage":      "SELECT integration.compare_connection_coverage($1,$2,$3,$4,$5,$6,$7,$8)::text",
 	"renew_source_approval":            "SELECT integration.renew_source_approval($1,$2,$3,$4,$5,$6)::text",

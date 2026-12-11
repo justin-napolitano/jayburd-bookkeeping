@@ -40,22 +40,23 @@ var connectionKey = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 func mountConnections(mux *http.ServeMux, auth ledger.Authenticator, ops ConnectionOperations) {
 	base := "/v1/entities/{entity}/books/{book}"
 	for pattern, operation := range map[string]string{
-		"GET " + base + "/connection-attempts":                          "attempts",
-		"GET " + base + "/connections/streams/{stream}/status":          "status",
-		"POST " + base + "/connections/streams/{stream}/operations":     "operate",
-		"POST " + base + "/connections/streams/{stream}/renew-approval": "renew_approval",
-		"POST " + base + "/connections/streams/{stream}/coverage":       "coverage",
-		"POST " + base + "/connection-attempts":                         "begin",
-		"GET " + base + "/connection-attempts/{attempt}":                "attempt",
-		"POST " + base + "/connection-attempts/{attempt}/execute":       "execute",
-		"POST " + base + "/connection-attempts/{attempt}/complete":      "complete",
-		"POST " + base + "/connection-attempts/{attempt}/reconcile":     "reconcile",
-		"POST " + base + "/connection-attempts/{attempt}/abandon":       "abandon",
-		"POST " + base + "/connection-attempts/{attempt}/bindings":      "bind",
-		"POST " + base + "/connection-attempts/{attempt}/registration":  "prepare_registration",
-		"GET " + base + "/connection-attempts/{attempt}/registration":   "registration_options",
-		"GET " + base + "/connections":                                  "list",
-		"POST " + base + "/connections/streams/{stream}/disconnect":     "disconnect",
+		"GET " + base + "/connection-attempts":                             "attempts",
+		"GET " + base + "/connections/streams/{stream}/status":             "status",
+		"POST " + base + "/connections/streams/{stream}/operations":        "operate",
+		"POST " + base + "/connections/streams/{stream}/renew-approval":    "renew_approval",
+		"POST " + base + "/connections/streams/{stream}/category-backfill": "category-backfill",
+		"POST " + base + "/connections/streams/{stream}/coverage":          "coverage",
+		"POST " + base + "/connection-attempts":                            "begin",
+		"GET " + base + "/connection-attempts/{attempt}":                   "attempt",
+		"POST " + base + "/connection-attempts/{attempt}/execute":          "execute",
+		"POST " + base + "/connection-attempts/{attempt}/complete":         "complete",
+		"POST " + base + "/connection-attempts/{attempt}/reconcile":        "reconcile",
+		"POST " + base + "/connection-attempts/{attempt}/abandon":          "abandon",
+		"POST " + base + "/connection-attempts/{attempt}/bindings":         "bind",
+		"POST " + base + "/connection-attempts/{attempt}/registration":     "prepare_registration",
+		"GET " + base + "/connection-attempts/{attempt}/registration":      "registration_options",
+		"GET " + base + "/connections":                                     "list",
+		"POST " + base + "/connections/streams/{stream}/disconnect":        "disconnect",
 	} {
 		mux.HandleFunc(pattern, connectionEndpoint(auth, ops, operation))
 	}
@@ -108,7 +109,7 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 				return
 			}
 			maximum := 32 << 10
-			if operation == "coverage" {
+			if operation == "coverage" || operation == "category-backfill" {
 				maximum = 512
 			}
 			if operation == "prepare_registration" {
@@ -129,12 +130,27 @@ func connectionEndpoint(auth ledger.Authenticator, ops ConnectionOperations, ope
 		}
 		var result any
 		switch operation {
-		case "coverage":
+		case "coverage", "category-backfill":
 			var in connections.CoverageRequest
 			var fields map[string]json.RawMessage
 			if len(r.Header.Values("Idempotency-Key")) != 0 || !decodeConnectionJSON(raw, &in) || json.Unmarshal(raw, &fields) != nil || len(fields) != 3 || (string(fields["verify_provider"]) != "true" && string(fields["verify_provider"]) != "false") {
 				fail(400, "invalid_request")
 				return
+			}
+			if operation == "category-backfill" {
+				backfill, ok := ops.(interface {
+					BackfillCategories(context.Context, connections.Scope, string, connections.CoverageRequest) (json.RawMessage, error)
+				})
+				if !ok {
+					fail(503, "temporarily_unavailable")
+					return
+				}
+				if !in.VerifyProvider {
+					fail(400, "invalid_request")
+					return
+				}
+				result, err = backfill.BackfillCategories(r.Context(), scope, stream, in)
+				break
 			}
 			coverage, ok := ops.(interface {
 				Coverage(context.Context, connections.Scope, string, connections.CoverageRequest) (json.RawMessage, error)
