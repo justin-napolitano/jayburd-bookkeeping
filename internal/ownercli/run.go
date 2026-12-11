@@ -34,6 +34,7 @@ const Help = `jayburd [--profile production|sandbox] [--ipv4] COMMAND
   connections [scope flags]  List a book's bank connections
   use --entity ID --book ID --stream ID  Save a verified default source
   sync status [scope flags]  Read current publication generations and last completion
+  sync category-backfill [--days 60] [--through YYYY-MM-DD] [scope flags]
   sync coverage [--days 60] [--through YYYY-MM-DD] [--verify-provider] [scope flags]
   sync request|pause [--request-id ID] [scope flags]
   sync renew|resume --authorize-for 7d [--request-id ID] [scope flags]
@@ -188,7 +189,7 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 			coverageOptions = true
 		}
 	})
-	if coverageOptions && (command != "sync" || action != "coverage") {
+	if coverageOptions && (command != "sync" || (action != "coverage" && action != "category-backfill")) {
 		return ErrRequest
 	}
 	if !validIdentifier(s.Entity) || !validIdentifier(s.Book) || (command != "connections" && !validIdentifier(s.Stream)) {
@@ -204,7 +205,7 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 		}
 		return printJSON(b)
 	}
-	if command == "sync" && action == "coverage" {
+	if command == "sync" && (action == "coverage" || action == "category-backfill") {
 		if *key != "" || *authorizeFor != "" || *until != "" || *days < 1 || *days > 90 {
 			return ErrRequest
 		}
@@ -216,10 +217,23 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 				return ErrRequest
 			}
 		}
-		body, _ := json.Marshal(map[string]any{"start_date": last.AddDate(0, 0, -*days+1).Format("2006-01-02"), "end_date": last.Format("2006-01-02"), "verify_provider": *verifyProvider})
-		result, err := c.API(ctx, "POST", streamPath(s)+"/coverage", "", body)
+		body, _ := json.Marshal(map[string]any{"start_date": last.AddDate(0, 0, -*days+1).Format("2006-01-02"), "end_date": last.Format("2006-01-02"), "verify_provider": *verifyProvider || action == "category-backfill"})
+		result, err := c.API(ctx, "POST", streamPath(s)+"/"+action, "", body)
 		if err != nil {
 			return err
+		}
+		if action == "category-backfill" {
+			if err := printJSON(result); err != nil {
+				return err
+			}
+			var receipt struct {
+				Profile       string `json:"profile"`
+				InsertedCount *int   `json:"inserted_count"`
+			}
+			if json.Unmarshal(result, &receipt) != nil || receipt.Profile != "plaid-category-history-v1" || receipt.InsertedCount == nil || *receipt.InsertedCount < 0 {
+				return errors.New("category backfill did not complete; see the response for status")
+			}
+			return nil
 		}
 		return printJSON(result)
 	}

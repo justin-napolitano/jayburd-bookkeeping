@@ -475,3 +475,33 @@ func TestReadFailureAndOuterDeadline(t *testing.T) {
 		})
 	}
 }
+
+// TestCategoryBackfillCLI separates a successful zero-change replay from an uncompleted scan.
+func TestCategoryBackfillCLI(t *testing.T) {
+	for _, completed := range []bool{true, false} {
+		t.Run(fmt.Sprint(completed), func(t *testing.T) {
+			c, _ := fixtureClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if authHandler(w, r) {
+					return
+				}
+				var body map[string]any
+				if r.Method != "POST" || r.URL.Path != streamPath(selectedScope{entity, book, stream})+"/category-backfill" || json.NewDecoder(r.Body).Decode(&body) != nil || body["verify_provider"] != true || body["start_date"] != "2026-01-01" || body["end_date"] != "2026-03-01" {
+					t.Fatal("incorrect backfill request")
+				}
+				if completed {
+					reply(w, map[string]any{"profile": "plaid-category-history-v1", "inserted_count": 0})
+					return
+				}
+				reply(w, map[string]any{"profile": "sync-coverage-v1", "provider_comparison": map[string]any{"state": "provider_changed"}})
+			})
+			if err := c.Login(context.Background(), "owner@example.invalid", syntheticPrompt); err != nil {
+				t.Fatal(err)
+			}
+			var out, diag bytes.Buffer
+			err := runWithClient(context.Background(), c, []string{"sync", "category-backfill", "--entity", entity, "--book", book, "--stream", stream, "--through", "2026-03-01"}, &out, &diag, nil)
+			if (err == nil) != completed || out.Len() == 0 {
+				t.Fatal("incorrect exit or receipt", err)
+			}
+		})
+	}
+}

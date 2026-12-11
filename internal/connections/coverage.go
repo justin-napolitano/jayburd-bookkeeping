@@ -3,6 +3,8 @@ package connections
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -77,6 +79,17 @@ func (s *Service) coverageState(ctx context.Context, scope Scope, id string, r C
 
 // Coverage compares two complete provider scans to a pinned SQL projection without changing source state.
 func (s *Service) Coverage(parent context.Context, scope Scope, id string, r CoverageRequest) (json.RawMessage, error) {
+	return s.readHistory(parent, scope, id, r, false)
+}
+
+// BackfillCategories attaches stable provider evidence to current stored revisions.
+func (s *Service) BackfillCategories(parent context.Context, scope Scope, id string, r CoverageRequest) (json.RawMessage, error) {
+	r.VerifyProvider = true
+	return s.readHistory(parent, scope, id, r, true)
+}
+
+// readHistory reuses the same owner, consent, account and generation checks for both operations.
+func (s *Service) readHistory(parent context.Context, scope Scope, id string, r CoverageRequest, categories bool) (json.RawMessage, error) {
 	if e := s.readReady(scope); e != nil {
 		return nil, e
 	}
@@ -101,6 +114,19 @@ func (s *Service) Coverage(parent context.Context, scope Scope, id string, r Cov
 	provider, ok := s.provider.(interface {
 		CoveragePage(context.Context, Secret, string, string, string, int) ([]byte, error)
 	})
+	var read func(context.Context, Secret, string, string, string, int) ([]byte, error)
+	if ok {
+		read = provider.CoveragePage
+	}
+	if categories {
+		history, supported := s.provider.(interface {
+			CategoryHistoryPage(context.Context, Secret, string, string, string, int) ([]byte, error)
+		})
+		ok = supported
+		if supported {
+			read = history.CategoryHistoryPage
+		}
+	}
 	reader, hasReader := s.secretStore(scope).(CoverageCredentialReader)
 	if !ok || !hasReader {
 		return s.coverageState(ctx, scope, id, r, "provider_unavailable")
@@ -141,7 +167,10 @@ func (s *Service) Coverage(parent context.Context, scope Scope, id string, r Cov
 		if e := s.authorizeProvider(ctx, scope); e != nil {
 			return nil, e
 		}
-		return provider.CoveragePage(ctx, credential.Token, c.AccountID, r.StartDate, r.EndDate, offset)
+		return read(ctx, credential.Token, c.AccountID, r.StartDate, r.EndDate, offset)
+	}
+	if categories {
+		return s.publishCategoryHistory(ctx, scope, id, r, c, page, expected, pin.Item)
 	}
 	first, e := scanCoverage(page, expected, pin.Item, r)
 	if e != nil {
@@ -176,6 +205,11 @@ func (s *Service) coverageFailure(ctx context.Context, scope Scope, id string, r
 
 // scanCoverage normalizes cached provider values through the existing exact ingestion decoder.
 func scanCoverage(fetch func(int) ([]byte, error), expected plaid.Expected, item string, r CoverageRequest) ([]plaid.Transaction, error) {
+	return scanHistory(fetch, expected, item, r, nil)
+}
+
+// scanHistory provides the approved response digest to category evidence collection.
+func scanHistory(fetch func(int) ([]byte, error), expected plaid.Expected, item string, r CoverageRequest, retain func(plaid.Transaction, string, int) error) ([]plaid.Transaction, error) {
 	rows := []plaid.Transaction{}
 	seen := map[string]bool{}
 	total := -1
@@ -228,9 +262,19 @@ func scanCoverage(fetch func(int) ([]byte, error), expected plaid.Expected, item
 		if e != nil {
 			return nil, failed("invalid_request")
 		}
+		hash := ""
+		if retain != nil {
+			digest := sha256.Sum256(raw)
+			hash = hex.EncodeToString(digest[:])
+		}
 		for _, t := range decoded.Added {
 			if seen[t.TransactionID] || t.Date < r.StartDate || t.Date > r.EndDate {
 				return nil, failed("invalid_request")
+			}
+			if retain != nil {
+				if err := retain(t, hash, offset/500); err != nil {
+					return nil, err
+				}
 			}
 			seen[t.TransactionID] = true
 			rows = append(rows, t)

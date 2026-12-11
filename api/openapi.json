@@ -6571,6 +6571,101 @@
         }
       }
     },
+    "/v1/entities/{entity_id}/books/{book_id}/connections/streams/{stream_id}/category-backfill": {
+      "post": {
+        "operationId": "backfillCategoryHistory",
+        "summary": "Retain Plaid category evidence for matching transactions",
+        "description": "Bounded owner-authorized cached history with two stable reads and exact source revision matching. A repeat adds evidence only where the current revision has no provider category. Requires migration 57.",
+        "parameters": [
+          {
+            "name": "entity_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "book_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stream_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized safe result",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SyncCoverageResult"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CategoryHistoryResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Fixed safe failure; uncertain credentials/commits remain unresolved.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SyncCoverageRequest"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "verify_provider": {
+                        "const": true
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/entities/{entity_id}/books/{book_id}/transaction-transfers/grants": {
       "post": {
         "operationId": "authorizeAnalyticsTransfer",
@@ -19246,6 +19341,49 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "CategoryHistoryResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "provider_count",
+          "matched_count",
+          "matched_with_category",
+          "inserted_count",
+          "start_date",
+          "end_date"
+        ],
+        "properties": {
+          "profile": {
+            "type": "string",
+            "const": "plaid-category-history-v1"
+          },
+          "provider_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matched_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matched_with_category": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "inserted_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
           }
         }
       }
