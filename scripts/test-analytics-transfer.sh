@@ -19,7 +19,7 @@ docker exec "$proof" createdb -U postgres -T template0 transfer_template
 for sql in db/migrations/*.up.sql; do cat "$sql" >> "$scratch/all.sql"; done
 docker cp "$scratch/all.sql" "$proof:/tmp/all.sql" >/dev/null
 docker exec "$proof" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d transfer_template -f /tmp/all.sql >/dev/null
-docker exec "$proof" psql -X -q -v ON_ERROR_STOP=1 -U postgres -c 'CREATE ROLE transfer_api LOGIN IN ROLE bookkeeping_api; CREATE ROLE transfer_publisher LOGIN IN ROLE bookkeeping_publisher; CREATE ROLE transfer_consumer LOGIN IN ROLE bookkeeping_observer'
+docker exec "$proof" psql -X -q -v ON_ERROR_STOP=1 -U postgres -c 'CREATE ROLE transfer_api LOGIN IN ROLE bookkeeping_api; CREATE ROLE transfer_publisher LOGIN IN ROLE bookkeeping_publisher; CREATE ROLE transfer_otherpublisher LOGIN IN ROLE bookkeeping_publisher; CREATE ROLE transfer_consumer LOGIN IN ROLE bookkeeping_observer; CREATE ROLE transfer_sync LOGIN IN ROLE bookkeeping_sync'
 case "$(docker exec "$proof" uname -m)" in aarch64) arch=arm64;;x86_64) arch=amd64;;*)exit 1;;esac
 CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go test -c -tags integration -o "$scratch/transfer.test" ./internal/transfer
 docker cp "$scratch/transfer.test" "$proof:/tmp/transfer.test" >/dev/null

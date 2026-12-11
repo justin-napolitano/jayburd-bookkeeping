@@ -11,6 +11,9 @@ per transfer grant. Native private-registry collections are a different contract
 Go verifies identity; restricted SQL owns source authorization and cursor semantics.
 Reuse the existing acquisition publisher's scheduled outbox relay, not an extra
 transaction-data polling scheduler. Publish network calls only after SQL commit.
+The relay rechecks its existing acquisition sync-delivery binding, restricted
+publisher login, current service memberships and enabled connection worker on
+both notification reads and acknowledgement (forward55 corrects composition).
 
 Reviewed PostgreSQL17 transaction isolation and explicit-lock sections establish
 MVCC visibility and transaction-duration row locks. Inference: a per-source head
