@@ -10,7 +10,12 @@ test "$(gh api user --jq .id)" = 55423093
 test "$(gh api "repos/$repo/commits/main" --jq .sha)" = "$sha"
 test "$(git rev-parse HEAD)" = "$sha"
 test -z "$(git status --porcelain)"
-test "$(gh repo view "$repo" --json visibility --jq .visibility)" = PRIVATE
+# Visibility is owner-controlled. No repository administration token is needed.
+visibility=$(gh repo view "$repo" --json visibility --jq .visibility)
+case "$visibility" in
+  PRIVATE|PUBLIC) echo "Using existing repository visibility $visibility" ;;
+  *) exit 1 ;;
+esac
 test -n "$(gcloud auth list --filter=status:ACTIVE --format='value(account)')"
 test -z "$(gh run list -R "$repo" -w build-production-images.yml --limit 20 --json status --jq '.[]|select(.status!="completed")|.status')"
 node scripts/production-image-build.mjs target deploy/production-build-target.json "$hash" >/dev/null

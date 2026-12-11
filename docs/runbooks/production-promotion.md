@@ -3,8 +3,8 @@
 
 Owner request, 2026-12-11. Scope is the API and HTTPS gateway on a full
 release. Worker deployment, database reversal, visibility changes, bank access
-and category backfill remain separate. Production retains the existing private
-repository and requires available private runner capacity.
+and category backfill remain separate. Use the existing repository visibility. The owner controls publication.
+Private dispatch requires available private runner capacity.
 
 ## Decision and evidence
 
@@ -34,11 +34,13 @@ applies the dedicated Terraform root and dispatches a full build. It needs
 Terraform 1.15.7, gh, gcloud and Node. Default publication stays build-only.
 New impersonations expire after 90 minutes. Issued tokens can outlive this
 deadline. Applying the root with release=null removes both bindings. GitHub
-Actions availability and billing are prerequisites even for a private release.
+Actions must be available. The launcher accepts owner-selected public or
+private visibility and never changes it. Public workflows and their logs are
+visible to others. Restore privacy separately after the last job when needed.
 
 ## Stage ledger
 
-1. Verify commit, target, owner, availability and private repository.
+1. Verify commit, target, owner, availability and current repository visibility.
 2. Run tests, publish the four qualified images and recompute receipts.
 3. Confirm clean 57 before idempotent migration and verify status again.
 4. Stage API and gateway without traffic. Check readiness and digests.
