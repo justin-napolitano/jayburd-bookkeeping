@@ -222,6 +222,19 @@ func runWithClient(ctx context.Context, c *Client, args []string, out, diagnosti
 		if err != nil {
 			return err
 		}
+		if action == "category-backfill" {
+			if err := printJSON(result); err != nil {
+				return err
+			}
+			var receipt struct {
+				Profile       string `json:"profile"`
+				InsertedCount *int   `json:"inserted_count"`
+			}
+			if json.Unmarshal(result, &receipt) != nil || receipt.Profile != "plaid-category-history-v1" || receipt.InsertedCount == nil || *receipt.InsertedCount < 0 {
+				return errors.New("category backfill did not complete; see the response for status")
+			}
+			return nil
+		}
 		return printJSON(result)
 	}
 	if command == "use" || action == "status" {

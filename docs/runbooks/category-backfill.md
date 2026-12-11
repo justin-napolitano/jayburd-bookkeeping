@@ -28,3 +28,40 @@ Run a 60-day scoped backfill and verify aggregate populated categories in BigQue
 ## PR handoff
 
 Preserve the existing authorization deadline and cursor. Use fictional inputs in tests.
+
+## Run from the owner CLI
+
+After production migration 57 and its matching API revision are active, build
+the CLI from the merged release with `make cli` and use `bin/jayburd`.
+
+```sh
+bin/jayburd --profile production --ipv4 auth login --email YOUR_EMAIL
+bin/jayburd --profile production --ipv4 use --entity ENTITY_ID --book BOOK_ID --stream STREAM_ID
+bin/jayburd --profile production --ipv4 sync category-backfill --days 60 --through YYYY-MM-DD
+```
+
+Choose the existing source once with `use`, or supply all three scope flags
+directly. Omit `--through` to end the window yesterday in UTC. Save the end date
+if you want to repeat the same window.
+
+A completed response reports how many transactions Plaid returned, how many
+matched a current revision, how many matches had a category, and how many new
+category records were inserted. An insertion count of zero can be a successful
+repeat. Compare the other counts to see whether Plaid supplied evidence. When
+the command exits nonzero, inspect the response. For an unsettled source use
+`sync status` and retry after the pending sync completes. If a response was
+lost, repeat the same window. Publication skips previously retained categories.
+
+After the analytics transfer reconciles, verify the result in the private
+BigQuery dataset. Filter the aggregate to the intended source.
+
+```sql
+SELECT
+  COUNT(*) AS transactions,
+  COUNTIF(personal_finance_category.primary IS NOT NULL) AS with_plaid_category
+FROM `jnap-portfolio-tasks.jayburd_raw.transactions_enriched_v1`
+WHERE source_account_id = @source_account_id
+  AND booked_date BETWEEN @starts_on AND @through_date
+```
+
+Bind the source ID and dates as strings. The date window is inclusive.
