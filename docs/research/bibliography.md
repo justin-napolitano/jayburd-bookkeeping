@@ -1,5 +1,7 @@
 # Research index
 
+[PFC542](../contracts/provider-category-transfer.md): Plaid PFC/backfill,Dec11.
+
 [Transfer534](../contracts/analytics-transfer.md); [IS04](image-security-sources.md).
 
 [528](../contracts/sync-coverage.md);[532](../contracts/observation-run.md).
@@ -13,7 +15,7 @@
 
 [Web500](../runbooks/rule-workspace-web-release.md): Google Cloud promotion/traffic CLI, Nov14; qualification separate.
 
-[Rule packs498](rule-pack-sources.md): YAML2 parser and owner-requested compact management, selected2026-11-12.
+[Rule packs498](rule-pack-sources.md): YAML2,2026-11-12.
 
 [Go484](go-toolchain-2026-11.md): official selections2026-11-11.
 
