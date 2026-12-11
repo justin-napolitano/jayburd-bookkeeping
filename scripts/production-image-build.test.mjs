@@ -48,7 +48,7 @@ test('manual Production workflow retains pre-auth tests scan and independent fed
  const w=readFileSync('.github/workflows/build-production-images.yml','utf8');
  assert.match(w,/workflow_dispatch:/);assert.doesNotMatch(w,/pull_request:|\n  push:|jayburd-dev|gcloud run|terraform apply/);
  assert.match(w,/github\.actor_id == '55423093'/);assert.match(w,/github\.repository_id == '1414515318'/);
- assert.match(w,/create_credentials_file: false/);assert.match(w,/jayburd-prod-github\/providers\/owner-build/);
+ assert.match(w,/create_credentials_file: false/);assert.ok(w.includes("inputs.promote && 'jayburd-prod-promotion' || 'jayburd-prod-github' }}/providers/owner-build"));
  assert.match(w,/jayburd-prod-builder@/);assert.ok(w.includes(`fromJSON(inputs.backend_only && '["api","migrate","worker"]' || '["api","migrate","web","worker"]')`));
  assert.ok(w.indexOf('Prove exact candidate runtime')<w.indexOf('id: auth'));
  assert.ok(w.indexOf('Block high and critical')<w.indexOf('id: auth'));
