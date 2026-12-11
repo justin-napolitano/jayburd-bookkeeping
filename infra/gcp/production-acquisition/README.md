@@ -27,3 +27,10 @@ also fences requests. Do not destroy retained evidence or use a Sandbox rollback
 
 See docs/contracts/finite-production-acquisition.md and its stage runbook. Capacity
 min0/max1/CPU1/512Mi and queue1 controls do not guarantee USD25 total spend.
+# Provider category evidence
+
+Set `runtime.provider_categories=true` to retain PFC evidence from normal
+Transactions sync responses. It adds the legacy-named `-automatic-categories`
+flag only to the sync consumer; no labels, journals, paid product or extra
+scheduler are enabled. Preserve this explicit selection in future reviewed
+runtime inputs. API transfer-v2 requires managed migration56 separately.

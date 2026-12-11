@@ -21,6 +21,9 @@ pass. TestCategory56Transfer composes acquisition→retained sidecar→v1/v2 API
 proves category-only/outside-window changes, identity, no financial rewrite,
 cross-profile cursor denial and current-source revocation. Existing Category48
 retention/recovery/unknown metadata tests pass. External18 synthetic tests pass.
+Pinned Terraform1.15.7 clean-copy Production acquisition mocks:13 pass,
+including consumer-only provider evidence selection. External Terraform mocks:2
+pass. No Terraform apply or owner backend/state/variable files were used.
 
 `make check build` pass. Native socket tests hit host bind EPERM; the complete
 `go test -race ./...` passes in isolated Linux Go1.27.2 (not the pinned release
@@ -41,8 +44,13 @@ release or populated production BigQuery category claim yet.
 
 ## Remaining work
 
-Implement forward56 and compatible external tap/target; qualify, review and
-release. Historical uncaptured transactions need bounded runtime backfill proof.
+Source PR543/head67bd637 and external personal-infra PR63/headed5d0e2 are open.
+GitHub run48850137664 refused every job before startup because recent account
+payments failed or the Actions spending limit needs increasing. No failing-check
+merge or managed release bypass. Both repositories remain private.
+Source IaC now exposes runtime.provider_categories to preserve capture selection
+on future reviewed deployments. Qualify/review/release56 and external-v2 once
+Actions runs. Historical uncaptured transactions need bounded runtime backfill proof.
 
 ## PR handoff
 

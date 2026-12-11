@@ -31,6 +31,7 @@ variable "runtime" {
     public_webhook_approved = optional(bool, false)
     observation_stream_id   = optional(string)
     analytics_transfer      = optional(bool, false)
+    provider_categories     = optional(bool, false)
   })
   default = null
   validation {

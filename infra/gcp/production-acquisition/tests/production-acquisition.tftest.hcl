@@ -71,6 +71,14 @@ run "explicit_public_receiver_only" {
     error_message = "Explicit receiver exposure never opens workers or resumes scheduling."
   }
 }
+run "explicit_provider_evidence_only_on_consumer" {
+  command = plan
+  variables { runtime = merge(var.runtime, { provider_categories = true }) }
+  assert {
+    condition = contains(google_cloud_run_v2_service.worker["sync"].template[0].containers[0].args, "-automatic-categories=true") && !contains(google_cloud_run_v2_service.worker["publisher"].template[0].containers[0].args, "-automatic-categories=true")
+    error_message = "PFC capture belongs only to acquisition, never the publisher or an accounting worker."
+  }
+}
 run "reject_sandbox_image" {
   command = plan
   variables { runtime = merge(var.runtime, { image = "us-central1-docker.pkg.dev/jayburd-bookkeeping-dev/jayburd-dev/worker@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }) }
