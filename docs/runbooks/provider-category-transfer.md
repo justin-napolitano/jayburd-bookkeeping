@@ -12,6 +12,8 @@ in its separate worktree. No provider credentials or personal records inspected.
 - 2026-12-11: verified source main5fc073b, existing sidecar48 and transfer54/55;
   owner approved capture/export. Forward56 reserved under COLLECTOR537-20261211.
 - Recorded compatibility/standards decision before SQL changes.
+- Owner explicitly approved temporary public repositories and deployment after
+  the billing gate.543/63 checks restarted; restore private after rollout.
 
 ## Current evidence
 
@@ -44,16 +46,17 @@ release or populated production BigQuery category claim yet.
 
 ## Remaining work
 
-Source PR543/head67bd637 and external personal-infra PR63/headed5d0e2 are open.
-GitHub run48850137664 refused every job before startup because recent account
-payments failed or the Actions spending limit needs increasing. No failing-check
-merge or managed release bypass. Both repositories remain private.
+Source PR543 and external personal-infra PR63 are open. Initial Actions runs
+were refused before startup for billing. Owner-approved public visibility now
+allows the required checks to run. First infrastructure execution found a
+Terraform formatter difference; the test file now uses pinned1.15.7 formatting.
+No failing-check merge or managed release bypass.
 Source IaC now exposes runtime.provider_categories to preserve capture selection
 on future reviewed deployments. Qualify/review/release56 and external-v2 once
 Actions runs. Historical uncaptured transactions need bounded runtime backfill proof.
 
 ## PR handoff
 
-Links issue542 and parent537. Keep repository private, merged migrations immutable
+Links issue542 and parent537. Restore repository private after release; merged migrations immutable
 and February8 authorization deadline unchanged. No accepted financial fact rewrite,
 provider cursor reset, paid product or accounting mutation.
