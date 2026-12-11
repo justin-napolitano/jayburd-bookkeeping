@@ -76,3 +76,38 @@ test('exact digest canonical bytes expired candidate and absent trusted metadata
   const noncanonical=JSON.stringify(bundle,null,2);m.evidence.build=hash(noncanonical);
   assert.throws(()=>validateProductionBuildProof(encode(m),hash(encode(m)),noncanonical,run,now));
 });
+
+// Backend evidence cannot qualify a web build or downgrade a legacy manifest.
+test('explicit backend profile requires exactly three matching receipts and schema 57',()=>{
+  function backend(){
+    const v=inputs();
+    v.m.schemaVersion=v.bundle.schemaVersion=2;
+    v.m.operation='prepare-backend';
+    v.m.database.migration='57';
+    delete v.m.images.web;
+    v.bundle.receipts=v.bundle.receipts.filter(r=>r.component!=='web');
+    return v;
+  }
+  assert.deepEqual(check(backend()),{status:'backend-build-metadata-matched',deployable:false,commit:'a'.repeat(40)});
+  for(const edit of [
+    v=>v.m.operation='prepare',v=>v.m.schemaVersion=1,v=>v.bundle.schemaVersion=1,
+    v=>v.m.database.migration='35',v=>v.m.images.web=fixture().images.web,
+    v=>v.bundle.receipts.pop(),v=>v.bundle.receipts.push(inputs().bundle.receipts[1]),
+    v=>v.bundle.receipts[0].scan.result='failed',v=>v.run.conclusion='failure',
+    v=>v.bundle.receipts[0].commit='b'.repeat(40),v=>v.m.deployable=true
+  ]){
+    const v=backend();edit(v);assert.throws(()=>check(v));
+  }
+});
+
+test('the first category release also requires the updated gateway image',()=>{
+  const v=inputs();
+  v.m.schemaVersion=v.bundle.schemaVersion=2;
+  v.m.operation='prepare-full';
+  v.m.database.migration='57';
+  assert.equal(check(v).status,'build-metadata-matched');
+  v.bundle.receipts=v.bundle.receipts.filter(r=>r.component!=='web');
+  assert.throws(()=>check(v));
+  delete v.m.images.web;
+  assert.throws(()=>check(v));
+});

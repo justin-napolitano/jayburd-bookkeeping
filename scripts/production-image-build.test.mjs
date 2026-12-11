@@ -49,10 +49,26 @@ test('manual Production workflow retains pre-auth tests scan and independent fed
  assert.match(w,/workflow_dispatch:/);assert.doesNotMatch(w,/pull_request:|\n  push:|jayburd-dev|gcloud run|terraform apply/);
  assert.match(w,/github\.actor_id == '55423093'/);assert.match(w,/github\.repository_id == '1414515318'/);
  assert.match(w,/create_credentials_file: false/);assert.match(w,/jayburd-prod-github\/providers\/owner-build/);
- assert.match(w,/jayburd-prod-builder@/);assert.match(w,/component: \[api, migrate, web, worker\]/);
+ assert.match(w,/jayburd-prod-builder@/);assert.ok(w.includes(`fromJSON(inputs.backend_only && '["api","migrate","worker"]' || '["api","migrate","web","worker"]')`));
  assert.ok(w.indexOf('Prove exact candidate runtime')<w.indexOf('id: auth'));
  assert.ok(w.indexOf('Block high and critical')<w.indexOf('id: auth'));
  assert.ok(w.indexOf('Recheck target before cloud authentication')<w.indexOf('id: auth'));
  assert.match(w,/node scripts\/production-image-build.mjs receipt/);
  assert.equal((w.match(/production-image-build.mjs target/g)||[]).length,3);
+});
+
+test('backend opt-in preserves database proofs and keeps Chromium in the full release',()=>{
+ const seed=readFileSync('.github/workflows/seed.yml','utf8');
+ const prod=readFileSync('.github/workflows/build-production-images.yml','utf8');
+ for(const workflow of [seed,prod]) assert.match(workflow,/backend_only:\n(?: +description:.*\n)? +type: boolean\n +default: false/);
+ assert.ok(prod.includes('backend_only: ${{ inputs.backend_only }}'));
+ assert.match(prod,/needs: validate/);
+ const [backend,web]=seed.split('\n  frontend:\n');
+ assert.doesNotMatch(backend,/chromium|playwright|npm --prefix web/);
+ for(const name of ['cli','automatic-accounting-test','automatic-categorization-test','sandbox-bootstrap-test','production-book-bootstrap-test','analytics-transfer-test','sync-dispatch-test']) assert.ok(backend.includes(name),name);
+ for(const job of web.split('\n  application-integration:\n')){
+   assert.ok(job.trimStart().startsWith('if: ${{ !inputs.backend_only }}'));
+   assert.match(job,/playwright install chromium/);
+   assert.doesNotMatch(job,/--with-deps/);
+ }
 });

@@ -25,9 +25,10 @@ export function validateProductionBuildProof(candidateBytes, approvedHash, bundl
         String(r.repository?.id) !== '1414515318' || r.repository?.full_name !== repo ||
         String(r.head_repository?.id) !== '1414515318' || r.head_repository?.full_name !== repo ||
         String(r.id) !== m.source.run || String(r.run_attempt) !== m.source.attempt || r.head_sha !== m.source.commit) throw new Error(rejected);
-    if (bundle.schemaVersion !== 1 || !Array.isArray(bundle.receipts) || bundle.receipts.length !== 4 ||
-        new Set(bundle.receipts.map(v=>v?.component)).size !== 4) throw new Error(rejected);
-    for (const component of ['api','web','worker','migrate']) {
+    const components = Object.keys(m.images);
+    if (bundle.schemaVersion !== m.schemaVersion || !Array.isArray(bundle.receipts) || bundle.receipts.length !== components.length ||
+        new Set(bundle.receipts.map(v=>v?.component)).size !== components.length) throw new Error(rejected);
+    for (const component of components) {
       const receipt = bundle.receipts.find(v=>v?.component === component);
       exactKeys(receipt,['schemaVersion','component','environment','image','commit','workflowRun','status','deployable','scan','runtimeTests']);
       exactKeys(receipt.scan,['severity','result']);
@@ -38,6 +39,6 @@ export function validateProductionBuildProof(candidateBytes, approvedHash, bundl
           receipt.scan.result !== 'passed' || !Array.isArray(receipt.runtimeTests) ||
           JSON.stringify(receipt.runtimeTests) !== JSON.stringify(tests)) throw new Error(rejected);
     }
-    return {status:'build-metadata-matched', deployable:false, commit:m.source.commit};
+    return {status:m.operation === 'prepare-backend' ? 'backend-build-metadata-matched' : 'build-metadata-matched', deployable:false, commit:m.source.commit};
   } catch { throw new Error(rejected); }
 }
