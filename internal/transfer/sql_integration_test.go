@@ -259,7 +259,7 @@ func TestOutboxRetryAndConcurrentHead(t *testing.T) {
 	c, s, db := fixture(t)
 	authorize(t, s)
 	binding := "00000000-0000-4000-8000-000000000031"
-	execute(t, c, `INSERT INTO integration.observer_binding(binding_id,entity_id,book_id,principal_id,publisher_login,consumer_login) VALUES($1,$2,$3,$4,'transfer_publisher','transfer_consumer')`, binding, entity, book, actor)
+	deliveryBinding(t, c, binding)
 	pubDB := connection(t, db, "transfer_publisher")
 	defer pubDB.Close(context.Background())
 	var ids []string
@@ -313,6 +313,74 @@ func TestOutboxRetryAndConcurrentHead(t *testing.T) {
 	if calls != 3 || ids[0] != ids[1] || ids[1] == ids[2] {
 		t.Fatal("replay identity or concurrent notification lost")
 	}
+}
+
+// deliveryBinding matches the real acquisition publisher's enrolled authority;
+// a journal observer binding is deliberately absent from this fixture.
+func deliveryBinding(t *testing.T, c *pgx.Conn, binding string) {
+	t.Helper()
+	execute(t, c, `INSERT INTO integration.connection_worker(entity_id,book_id,service_principal,worker_login,enabled,revision) VALUES($1,$2,$3,'transfer_sync',true,1)`, entity, book, actor)
+	execute(t, c, `INSERT INTO integration.sync_delivery_binding(binding_id,entity_id,book_id,service_principal,publisher_login,worker_login,enabled) VALUES($1,$2,$3,$4,'transfer_publisher','transfer_sync',true)`, binding, entity, book, actor)
+}
+
+// TestRelayAuthority proves the composed delivery mandate stays current at each
+// metadata read and acknowledgement, without enabling legacy observer authority.
+func TestRelayAuthority(t *testing.T) {
+	for _, tc := range []struct{ name, mutation string }{
+		{"disabled", `UPDATE integration.sync_delivery_binding SET enabled=false,binding_revision=binding_revision+1`},
+		{"worker", `UPDATE integration.connection_worker SET enabled=false,revision=revision+1`},
+		{"read", `UPDATE ledger.membership SET revoked_at=clock_timestamp() WHERE permission='read'`},
+		{"import", `UPDATE ledger.membership SET revoked_at=clock_timestamp() WHERE permission='import'`},
+		{"principal", `UPDATE ledger.principal SET disabled_at=clock_timestamp()`},
+		{"book", `UPDATE ledger.book SET disabled_at=clock_timestamp()`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, s, db := fixture(t)
+			authorize(t, s)
+			binding := "00000000-0000-4000-8000-000000000031"
+			deliveryBinding(t, c, binding)
+			pubDB := connection(t, db, "transfer_publisher")
+			defer pubDB.Close(context.Background())
+			service := &Service{DB: pubDB}
+			if _, err := service.call(context.Background(), "SELECT banking.transfer_notifications($1)", binding); err != nil {
+				t.Fatal("current delivery mandate rejected", err)
+			}
+			execute(t, c, tc.mutation)
+			if _, err := service.call(context.Background(), "SELECT banking.transfer_notifications($1)", binding); err == nil {
+				t.Fatal("revoked delivery mandate read accepted")
+			}
+			if _, err := service.call(context.Background(), "SELECT jsonb_build_object('acknowledged',true) FROM banking.ack_transfer_notification($1,$2,1)", binding, source); err == nil {
+				t.Fatal("revoked delivery mandate acknowledgement accepted")
+			}
+		})
+	}
+	t.Run("login", func(t *testing.T) {
+		c, s, db := fixture(t)
+		authorize(t, s)
+		binding := "00000000-0000-4000-8000-000000000031"
+		deliveryBinding(t, c, binding)
+		pubDB := connection(t, db, "transfer_otherpublisher")
+		defer pubDB.Close(context.Background())
+		service := &Service{DB: pubDB}
+		if _, err := service.call(context.Background(), "SELECT banking.transfer_notifications($1)", binding); err == nil {
+			t.Fatal("foreign publisher read accepted")
+		}
+		if _, err := service.call(context.Background(), "SELECT jsonb_build_object('acknowledged',true) FROM banking.ack_transfer_notification($1,$2,1)", binding, source); err == nil {
+			t.Fatal("foreign publisher acknowledgement accepted")
+		}
+	})
+	t.Run("observer", func(t *testing.T) {
+		c, s, db := fixture(t)
+		authorize(t, s)
+		binding := "00000000-0000-4000-8000-000000000031"
+		execute(t, c, `INSERT INTO integration.observer_binding(binding_id,entity_id,book_id,principal_id,publisher_login,consumer_login) VALUES($1,$2,$3,$4,'transfer_publisher','transfer_consumer')`, binding, entity, book, actor)
+		pubDB := connection(t, db, "transfer_publisher")
+		defer pubDB.Close(context.Background())
+		service := &Service{DB: pubDB}
+		if _, err := service.call(context.Background(), "SELECT banking.transfer_notifications($1)", binding); err == nil {
+			t.Fatal("journal observer binding authorized acquisition relay")
+		}
+	})
 }
 
 // TestCommittedSourceOrdering proves a second source transaction cannot commit past a locked earlier head.
